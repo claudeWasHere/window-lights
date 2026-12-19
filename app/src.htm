@@ -311,13 +311,30 @@ function render(){
   document.querySelectorAll('[data-eff]').forEach(b=>{const e=CFG.effects[+b.dataset.eff];b.classList.toggle('active',!!e&&g.fx===fxIdx(e.fxn)&&g.fx!==imageFx)});
   setOK(true);
 }
+/* The controller can only serve a few files at once, so load previews two at a time and retry failures. */
+let IMGQ=[],imgBusy=0;
+function queueImg(img,src){IMGQ.push([img,src]);pumpImg()}
+function pumpImg(){
+  while(imgBusy<2&&IMGQ.length){
+    const [img,src]=IMGQ.shift();imgBusy++;let tries=0;
+    const done=()=>{imgBusy--;pumpImg()};
+    const go=()=>{
+      if(!img.isConnected)return done(); // tile was rebuilt
+      img.onload=()=>{img.style.opacity='';done()};
+      img.onerror=()=>{if(++tries<4)setTimeout(go,700*tries);else{img.style.opacity=.2;done()}};
+      img.src=src+(tries?(src.includes('?')?'&':'?')+'r='+tries:'');
+    };
+    go();
+  }
+}
 function buildPlay(){
   const sc=$('scenes');sc.innerHTML='';
   CFG.scenes.forEach((s,i)=>{
     const b=document.createElement('div');b.className='tile'+(imageFx<0?' locked':'');b.dataset.scene=s.f;
-    b.innerHTML=`<img class="pv" alt="" src="${base}/${encodeURI(s.f)}${s.ts?'?v='+s.ts:''}" onerror="this.style.opacity=.2"><div class="nm">${esc(s.n)}</div><button class="more" aria-label="Options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>`;
+    b.innerHTML=`<img class="pv" alt=""><div class="nm">${esc(s.n)}</div><button class="more" aria-label="Options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>`;
     b.onclick=e=>{if(e.target.closest('.more'))return itemMenu('scenes',i);playScene(s)};
     sc.appendChild(b);
+    queueImg(b.querySelector('.pv'),base+'/'+encodeURI(s.f)+(s.ts?'?v='+s.ts:''));
   });
   const add=document.createElement('div');add.className='tile add';add.innerHTML='<div class="plus">+</div><div>New animation</div>';add.onclick=()=>go('create');sc.appendChild(add);
   const ef=$('effects');ef.innerHTML='';
