@@ -973,8 +973,14 @@ async function load(){
   if(!onDevice){$('fullLink').href=base+'/'}
 }
 /* ---------- clock fix + self-update ---------- */
-const APP_VER=2;
-const UPD_URL='https://raw.githubusercontent.com/claudeWasHere/window-lights/main/';
+const APP_VER=3;
+const UPD_REPO='claudeWasHere/window-lights';
+// Ask the GitHub API for the newest commit (fresh within seconds), then read files at that exact
+// commit so the raw CDN's ~5 min cache on 'main' never serves stale files. Falls back to 'main'.
+async function updBase(){let ref='main';
+  try{const r=await fetch('https://api.github.com/repos/'+UPD_REPO+'/commits/main',{cache:'no-store',headers:{Accept:'application/vnd.github.sha'}});
+    if(r.ok){const t=(await r.text()).trim();if(/^[0-9a-f]{40}$/.test(t))ref=t}}catch(e){}
+  return 'https://raw.githubusercontent.com/'+UPD_REPO+'/'+ref+'/'}
 async function fixClock(){
   try{
     const i=await api('/json/info');if(parseInt(i.time)>2020)return;
@@ -987,6 +993,7 @@ async function checkUpdate(manual){
   if(!onDevice){if(manual)toast('Updates only work when the app is opened from the controller');return}
   let vj=null;
   try{
+    const UPD_URL=await updBase();
     vj=await (await fetch(UPD_URL+'version.json?t='+Date.now(),{cache:'no-store'})).json();
     if(!(vj.v>APP_VER)){if(manual)toast('Up to date (v'+APP_VER+')');return}
     if(!manual&&localStorage.getItem('wl_upd_try')==vj.v)return; // already tried this one
