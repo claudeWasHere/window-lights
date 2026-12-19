@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070e"><title>Christmas Window · Live</title>
+<style>
+html,body{margin:0;height:100%;background:#05070e;color:#e8ecff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;box-sizing:border-box}
+h1{font-size:20px;font-weight:650;margin:0;letter-spacing:.3px}
+#st{font-size:13px;color:#8d97c0;display:flex;align-items:center;gap:8px}
+#st i{width:8px;height:8px;border-radius:50%;background:#555;display:inline-block}
+#st.on i{background:#e33;box-shadow:0 0 8px #e33;animation:p 1.6s infinite}
+@keyframes p{50%{opacity:.35}}
+canvas{max-width:92vw;max-height:78vh;aspect-ratio:1000/1820}
+</style></head><body>
+<h1>🎄 Christmas Window</h1>
+<canvas id="cv" width="500" height="910"></canvas>
+<div id="st"><i></i><span id="stt">Connecting…</span></div>
+<script>
+const LAYOUT=__CELLS__;
+const base=location.protocol.startsWith('http')&&location.host?'':'http://192.168.2.79';
+const cv=document.getElementById('cv');let map=null,ws=null,last=0,inv=new Map(),retry=0;
+function draw(colorAt){
+  const g=cv.getContext('2d');const W=cv.width,H=cv.height,S=W/1000,ox=W/2,oy=H-14;
+  g.fillStyle='#05070e';g.fillRect(0,0,W,H);
+  g.strokeStyle='#29345c';g.lineWidth=3;g.strokeRect(ox-450*S,oy-1150*S,900*S,1150*S);
+  g.beginPath();const a=Math.acos(450/540);g.moveTo(ox-450*S,oy-1190*S);g.arc(ox,oy-1190*S,540*S,Math.PI+a,2*Math.PI-a);g.lineTo(ox+450*S,oy-1190*S);g.closePath();g.stroke();
+  LAYOUT.cells.forEach(([gi,x,y])=>{const c=colorAt(gi)||[0,0,0];const lit=c[0]+c[1]+c[2]>18;const X=ox+x*S,Y=oy-y*S;
+    if(lit){g.beginPath();g.arc(X,Y,13,0,7);g.fillStyle=`rgba(${c[0]},${c[1]},${c[2]},.18)`;g.fill()}
+    g.beginPath();g.arc(X,Y,lit?9:3,0,7);g.fillStyle=lit?`rgb(${c[0]},${c[1]},${c[2]})`:'#161b33';g.fill()});
+}
+function status(t,on){document.getElementById('stt').textContent=t;document.getElementById('st').className=on?'on':''}
+async function connect(){
+  if(!map){try{const m=await (await fetch(base+'/ledmap.json',{cache:'no-store'})).json();map=m.map||m;map.forEach((led,gi)=>{if(led>=0)inv.set(gi,led)})}catch(e){map=[]}}
+  try{ws=new WebSocket((base?base.replace('http','ws'):'ws://'+location.host)+'/ws')}catch(e){return later()}
+  ws.binaryType='arraybuffer';
+  ws.onopen=()=>{retry=0;ws.send('{"lv":true}');status('LIVE',true)};
+  ws.onmessage=e=>{if(typeof e.data==='string')return;const b=new Uint8Array(e.data);if(b[0]!==76)return;
+    const now=performance.now();if(now-last<50)return;last=now;
+    if(b[1]===2){const w=b[2],h=b[3];draw(gi=>{const x=gi%LAYOUT.w,y=(gi/LAYOUT.w)|0,X=Math.floor(x*w/LAYOUT.w),Y=Math.floor(y*h/LAYOUT.h),o=4+(Y*w+X)*3;return[b[o],b[o+1],b[o+2]]})}
+    else{const n=(b.length-2)/3,skip=Math.max(1,Math.round(586/n));draw(gi=>{const led=inv.get(gi);if(led==null)return null;const o=2+Math.floor(led/skip)*3;return[b[o],b[o+1],b[o+2]]})}};
+  ws.onclose=()=>{status('Reconnecting…',false);later()};
+}
+function later(){ws=null;setTimeout(connect,Math.min(10000,1000*(++retry)))}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ws){ws.onclose=null;ws.close();ws=null}}else if(!ws)connect()});
+draw(()=>null);connect();
+</script></body></html>

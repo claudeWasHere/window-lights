@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0a0f1e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Window Lights">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Window%20Lights%22%2C%22short_name%22%3A%22Lights%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230a0f1e%22%2C%22theme_color%22%3A%22%230a0f1e%22%2C%22start_url%22%3A%22.%2Flights.htm%22%7D">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0f1e'/%3E%3Cpath d='M32 8 46 30H38L50 48H14L26 30H18Z' fill='%2330a46c'/%3E%3Crect x='28' y='48' width='8' height='8' fill='%239a5a2a'/%3E%3Ccircle cx='32' cy='8' r='5' fill='%23f5b942'/%3E%3C/svg%3E">
+<title>Window Lights</title>
+<style>
+:root{--bg:#0a0f1e;--bg2:#0f1629;--card:#151d35;--card2:#1c2645;--line:#29345c;--text:#f1f3fb;--muted:#97a1c4;--gold:#f5b942;--gold2:#ffd27a;--red:#e5484d;--green:#30a46c;--r:18px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px}
+/* top bar */
+.top{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 82%,#0a0f1e00);padding:calc(10px + env(safe-area-inset-top)) 0 8px}
+.bar{display:flex;align-items:center;gap:12px}
+.ttl{flex:1;min-width:0}
+.ttl h1{font-size:19px;margin:0;font-weight:700}
+.ttl .st{font-size:12.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#666;margin-right:6px;vertical-align:1px}
+.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}
+.pwr{width:52px;height:52px;border-radius:50%;border:2px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer;flex:none;transition:.2s}
+.pwr svg{width:24px;height:24px;stroke:var(--muted)}
+.pwr.on{background:var(--gold);border-color:var(--gold);box-shadow:0 0 22px #f5b94255}.pwr.on svg{stroke:#2a1c00}
+.bri{display:flex;align-items:center;gap:10px;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 12px}
+.bri svg{width:18px;height:18px;flex:none;fill:var(--muted)}
+.bri .v{width:40px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted)}
+input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:30px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--gold) var(--p,50%),var(--card2) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;margin-top:-8px;box-shadow:0 1px 6px #0009}
+input[type=range]::-moz-range-track{height:8px;border-radius:8px;background:var(--card2)}
+input[type=range]::-moz-range-progress{height:8px;border-radius:8px;background:var(--gold)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:0}
+/* sections */
+.tab{display:none;padding-top:6px}.tab.show{display:block}
+h2{font-size:12.5px;text-transform:uppercase;letter-spacing:1.3px;color:var(--muted);margin:18px 2px 10px;font-weight:650;display:flex;align-items:center;justify-content:space-between}
+h2 .lnk{text-transform:none;letter-spacing:0;color:var(--gold);font-weight:500;font-size:13px;background:none;border:0;cursor:pointer;padding:0}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:440px){.grid{grid-template-columns:repeat(3,1fr)}}
+.tile{position:relative;background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:8px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:7px;min-width:0;transition:transform .12s}
+.tile:active{transform:scale(.97)}
+.tile.active{border-color:var(--gold);box-shadow:0 0 0 3px #f5b94226}
+.tile .pv{width:100%;aspect-ratio:5/8;border-radius:12px;background:#05070e;display:block;object-fit:contain;image-rendering:pixelated}
+.tile .nm{font-size:14px;font-weight:600;padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .sub{font-size:12px;color:var(--muted);padding:0 3px;margin-top:-5px}
+.tile .more{position:absolute;top:12px;right:12px;width:30px;height:30px;border-radius:50%;border:0;background:#0009;display:grid;place-items:center;cursor:pointer}
+.tile .more svg{width:16px;height:16px;fill:#fff}
+.tile.add{border-style:dashed;align-items:center;justify-content:center;color:var(--muted);min-height:150px}
+.tile.add .plus{width:44px;height:44px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font-size:26px;color:var(--gold)}
+.tile.locked{opacity:.45}
+.fxpv{width:100%;aspect-ratio:5/3;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:5px;background:#05070e}
+.fxpv i{width:16px;height:16px;border-radius:50%;box-shadow:0 0 12px currentColor}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.row{display:flex;align-items:center;gap:10px}
+.lab{font-size:13px;color:var(--muted);width:76px;flex:none}
+.val{width:40px;text-align:right;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--card2);border:1.5px solid var(--line);border-radius:999px;padding:9px 14px;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chip.active{border-color:var(--gold)}
+.sw{display:inline-flex}.sw i{width:12px;height:12px;border-radius:50%;margin-left:-3px;border:1.5px solid var(--card2)}
+.field{display:flex;gap:8px}
+input[type=text],input[type=number],input[type=search]{flex:1;min-width:0;background:var(--card2);border:1.5px solid var(--line);color:var(--text);border-radius:12px;padding:12px;font:inherit;font-size:15px;outline:none}
+input:focus{border-color:var(--gold)}
+.btn{background:var(--gold);color:#2a1c00;border:0;border-radius:12px;padding:12px 18px;font-weight:700;font-size:14.5px;cursor:pointer;white-space:nowrap}
+.btn:disabled{opacity:.5}
+.btn.full{width:100%;padding:15px;font-size:15.5px}
+.btn.ghost{background:var(--card2);color:var(--text);border:1.5px solid var(--line);font-weight:550}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.note{background:#33260d;border:1px solid #6b4c12;color:#ffd58a;border-radius:14px;padding:11px 13px;font-size:13px;line-height:1.5;margin-top:12px}
+/* nav */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#0d1326f2;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:space-around}
+nav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:var(--muted);padding:6px 10px;border-radius:12px;cursor:pointer;min-width:70px}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--gold)}
+/* sheet */
+.scrim{position:fixed;inset:0;background:#000a;z-index:20;opacity:0;pointer-events:none;transition:.2s}
+.scrim.show{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg2);border-radius:22px 22px 0 0;max-height:88vh;overflow:auto;transform:translateY(105%);transition:.28s cubic-bezier(.2,.8,.2,1);padding:10px 16px calc(20px + env(safe-area-inset-bottom));max-width:600px;margin:0 auto}
+.sheet.show{transform:none}
+.grab{width:40px;height:5px;border-radius:5px;background:var(--line);margin:2px auto 12px}
+.sheet h3{margin:0 0 12px;font-size:18px}
+.list{display:flex;flex-direction:column;gap:6px}
+.li{display:flex;align-items:center;gap:10px;background:var(--card);border:1.5px solid transparent;border-radius:12px;padding:12px 13px;font-size:14.5px;cursor:pointer;text-align:left}
+.li.active{border-color:var(--gold)}
+.li input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold);flex:none}
+.li .r{margin-left:auto;color:var(--muted);font-size:12.5px}
+.act{display:flex;flex-direction:column;gap:8px}
+.act button{background:var(--card);border:0;border-radius:12px;padding:15px;text-align:left;font-size:15px;cursor:pointer}
+.act button.danger{color:#ff8a8a}
+/* create */
+.tpl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tpl button{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 6px;font-size:12.5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px}
+.tpl button b{font-size:22px;font-weight:400;line-height:1}
+.tpl button.active{border-color:var(--gold)}
+.stage{display:flex;gap:14px;align-items:flex-start;margin-top:14px}
+.stage canvas{width:44%;max-width:210px;flex:none;border-radius:14px;background:#05070e}
+.opts{flex:1;display:flex;flex-direction:column;gap:12px;min-width:0}
+.opt label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.cols{display:flex;gap:8px;flex-wrap:wrap}
+.cols input[type=color]{width:42px;height:42px;border:2px solid var(--line);border-radius:12px;padding:0;background:none;cursor:pointer}
+.cols input[type=color]::-webkit-color-swatch-wrapper{padding:3px}.cols input[type=color]::-webkit-color-swatch{border:0;border-radius:8px}
+.seg{display:flex;background:var(--card2);border-radius:12px;padding:3px}
+.seg button{flex:1;background:none;border:0;padding:9px 4px;border-radius:9px;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 4px #0006}
+.prog{height:6px;border-radius:6px;background:var(--card2);overflow:hidden;margin-top:10px;display:none}
+.prog i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#fff;color:#111;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;box-shadow:0 6px 24px #0008;max-width:90%;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.info{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:14px}
+.info span:nth-child(odd){color:var(--muted)}
+a{color:var(--gold)}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <div class="bar">
+    <div class="ttl"><h1>Window Lights</h1><div class="st"><span id="dot" class="dot"></span><span id="status">Connecting…</span></div></div>
+    <button id="pwr" class="pwr" aria-label="Power"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button>
+  </div>
+  <div class="bri"><svg viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0-5 1 3h-2l1-3Zm0 20-1-3h2l-1 3ZM2 12l3-1v2l-3-1Zm20 0-3 1v-2l3 1Z"/></svg><input id="bri" type="range" min="1" max="255"><span class="v" id="briv">–</span></div>
+</div></div>
+
+<main class="wrap">
+<!-- PLAY -->
+<section class="tab show" id="t-play">
+  <div id="fwnote" class="note" style="display:none"></div>
+  <div class="card" id="liveCard" style="display:flex;gap:14px;align-items:center;padding:12px">
+    <canvas id="liveCv" width="150" height="272" style="width:110px;height:200px;border-radius:12px;background:#05070e;flex:none"></canvas>
+    <div style="flex:1"><div style="font-weight:650;margin-bottom:4px">Live view</div>
+      <div class="muted" id="liveTxt" style="font-size:13.5px;margin-bottom:10px">See what the window is showing right now.</div>
+      <button class="btn ghost" id="liveGo">▶ Watch</button></div>
+  </div>
+  <h2>Animations <button class="lnk" data-go="create">+ New</button></h2>
+  <div class="grid" id="scenes"></div>
+  <h2>Effects <button class="lnk" id="addFx2">+ Add</button></h2>
+  <div class="grid" id="effects"></div>
+  <h2>Message</h2>
+  <div class="card">
+    <div class="field"><input id="msg" type="text" maxlength="60" placeholder="MERRY CHRISTMAS"><button class="btn" id="msgGo">Scroll it</button></div>
+  </div>
+  <h2>Music</h2>
+  <div class="card" id="musicCard">
+    <p class="hint" style="margin:0 0 10px">Your phone listens to the music (Spotify, anything) and the window dances to it. Keep the phone near the speaker with this screen open.</p>
+    <div class="chips" id="mModes" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+      <button class="chip active" data-m="spec">🎚️ Spectrum</button>
+      <button class="chip" data-m="beat">💥 Colour on the beat</button>
+      <button class="chip" data-m="pulse">💡 Pulse current effect</button>
+    </div>
+    <label class="hint">Sensitivity</label>
+    <input type="range" id="mSens" min="0.3" max="3" step="0.05" value="1.2" style="width:100%">
+    <canvas id="mMeter" width="320" height="40" style="width:100%;height:40px;margin:8px 0;border-radius:10px;background:#0a0f1e"></canvas>
+    <button class="btn" id="mGo" style="width:100%">🎵 Start listening</button>
+    <div id="mHelp" class="note" style="display:none;margin-top:10px"></div>
+  </div>
+</section>
+
+<!-- CREATE -->
+<section class="tab" id="t-create">
+  <h2>1 · Pick a style</h2>
+  <div class="tpl" id="tpls"></div>
+  <h2>2 · Make it yours</h2>
+  <div class="card">
+    <div class="stage">
+      <canvas id="pv" width="300" height="540"></canvas>
+      <div class="opts" id="opts"></div>
+    </div>
+  </div>
+  <h2>3 · Add it</h2>
+  <div class="card">
+    <div class="field"><input id="aname" type="text" placeholder="Name, e.g. Blue snow"><button class="btn" id="addAnim">Add</button></div>
+    <div class="prog" id="prog"><i></i></div>
+    <p class="muted" style="margin:10px 2px 0">It's saved onto the controller and appears under Animations, ready to play.</p>
+  </div>
+</section>
+
+<!-- SHOW -->
+<section class="tab" id="t-show">
+  <h2>Tonight's show</h2>
+  <div class="card">
+    <p class="muted" style="margin:0 0 10px">Tick what to include. The lights cycle through them on their own, even with your phone off.</p>
+    <div class="list" id="showList"></div>
+    <div class="row" style="margin-top:12px"><span class="lab">Animations</span>
+      <div class="seg" id="loopSeg" style="flex:1"><button data-l="1" class="on">Play once</button><button data-l="2">Twice</button><button data-l="3">3×</button><button data-l="0">Timed</button></div></div>
+    <div class="row" style="margin-top:8px"><span class="lab" id="durLab">Effects for</span>
+      <div class="seg" id="durSeg" style="flex:1"><button data-d="30">30s</button><button data-d="60" class="on">1 min</button><button data-d="120">2 min</button><button data-d="300">5 min</button></div></div>
+    <button class="btn full" id="showGo" style="margin-top:14px">Start the show</button>
+    <button class="btn full ghost" id="showStop" style="margin-top:8px">Stop the show</button>
+    <div id="showPlan" class="muted" style="display:none;margin-top:10px;font-size:13.5px;line-height:1.6"></div>
+  </div>
+  <h2>Schedule</h2>
+  <div class="card" id="schedCard">
+    <div class="muted" id="schClock" style="margin-bottom:10px;font-size:13.5px">Controller time: …</div>
+    <div class="row"><span class="lab">Turn on</span>
+      <select id="schOnMode" style="flex:1"><option value="sunset">At sunset</option><option value="time">At a set time</option></select>
+      <input type="time" id="schOnTime" value="20:00" style="width:110px;display:none"></div>
+    <div class="row" style="margin-top:8px"><span class="lab">Playing</span><select id="schPreset" style="flex:1"></select></div>
+    <div class="row" style="margin-top:8px"><span class="lab">Turn off</span><input type="time" id="schOffTime" value="23:00" style="flex:1"></div>
+    <label class="row" style="margin-top:10px;gap:10px;align-items:flex-start"><input type="checkbox" id="schCount" style="margin-top:4px"><span><b>Daily Christmas countdown</b><br><span class="muted" style="font-size:13px">Adds “N sleeps to go” at the start of the show each night, with the right number for that day.</span></span></label>
+    <label class="row" style="margin-top:8px;gap:10px"><input type="checkbox" id="schEn" checked><span>Schedule on</span></label>
+    <button class="btn full" id="schSave" style="margin-top:12px">Save schedule</button>
+    <div id="schInfo" class="muted" style="margin-top:8px;font-size:13px"></div>
+  </div>
+  <h2>Saved in WLED</h2>
+  <div class="list" id="presets"></div>
+</section>
+
+<!-- SETTINGS -->
+<section class="tab" id="t-set">
+  <h2>Brightness</h2>
+  <div class="card">
+    <div class="row"><span class="lab">Max allowed</span><input id="cap" type="range" min="26" max="255"><span class="val" id="capv"></span></div>
+    <p class="muted" style="margin:6px 2px 0">Keeps the main slider from going brighter than this. 30–40% is plenty at night on a main road.</p>
+  </div>
+  <h2>Controller</h2>
+  <div class="card">
+    <div class="info" id="info"></div>
+    <p class="muted" style="margin:12px 2px 0"><a id="fullLink" href="/">Open the full WLED app</a></p>
+  </div>
+  <h2>App</h2>
+  <div class="card">
+    <div class="row"><span class="lab" id="updVer">Version</span><button class="btn" id="updGo">Check for updates</button></div>
+    <p class="muted" style="margin:6px 2px 0">Updates install automatically when you open the app on home Wi-Fi.</p>
+  </div>
+  <div class="card" id="ipCard" style="margin-top:12px;display:none">
+    <div class="field"><input id="ip" type="text" value="192.168.2.79"><button class="btn" id="ipGo">Connect</button></div>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button data-go="play" class="on"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>Play</button>
+  <button data-go="create"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 9l-4.6 3.8L17 19l-5-3.3L7 19l1.6-6.2L4 9l5.8-.4z"/></svg>Create</button>
+  <button data-go="show"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Show</button>
+  <button data-go="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+</nav>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="filePick" accept="image/gif,.gif,image/*,video/*" multiple hidden>
+
+<script>
+const LAYOUT=__CELLS__;
+const $=id=>document.getElementById(id);
+const onDevice=/^https?:$/.test(location.protocol)&&location.hostname&&!/claude|localhost$/.test(location.hostname);
+let base=onDevice?'':'http://'+(localStorage.getItem('wl_ip')||'192.168.2.79');
+let S={},INFO={},EFF=[],imageFx=-1,PRESETS={},CFG=null;
+const THEMES=[
+ {n:'Classic',c:[[230,20,20],[20,170,40],[255,235,200]]},
+ {n:'Warm white',c:[[255,170,80],[255,120,40],[255,200,140]]},
+ {n:'Icy',c:[[200,230,255],[40,90,255],[255,255,255]]},
+ {n:'Gold',c:[[255,170,0],[255,90,0],[255,230,160]]},
+ {n:'Candy cane',c:[[255,0,20],[255,255,255],[255,60,80]]},
+ {n:'Rainbow',c:[[255,0,0],[0,255,0],[0,0,255]]}
+];
+const DEFAULT_CFG={v:1,cap:102,scenes:[
+ {f:'xmas_tree.gif',n:'Christmas tree'},{f:'tree_snow.gif',n:'Tree in snow'},{f:'wreath.gif',n:'Wreath'},
+ {f:'snow_blue.gif',n:'Snow, blue sky'},{f:'snowfall.gif',n:'Snowfall'},{f:'candy_stripes.gif',n:'Candy stripes'},{f:'santa.gif',n:'Santa’s sleigh'}],
+ effects:[
+ {n:'Twinkle',fxn:'Twinklefox',t:0,sx:90,ix:150},{n:'Fairy lights',fxn:'Fairy',t:0,sx:80,ix:128},
+ {n:'Sparkle',fxn:'Sparkle',t:2,sx:128,ix:128},
+ {n:'Fireworks',fxn:['PS Fireworks','Fireworks'],t:0,sx:128,ix:128},{n:'Rainbow',fxn:'Rainbow',t:5,sx:60,ix:128,m12:1}]};
+function migrate(){ // fix lists saved by the first version
+  let ch=false;
+  CFG.effects=CFG.effects.filter(e=>{if(e.n==='Candy swirl'&&e.fxn==='Plasma'){ch=true;return false}return true});
+  CFG.effects.forEach(e=>{
+    if(e.n==='Fireworks'&&e.fxn==='Fireworks'&&fxIdx('PS Fireworks')>=0){e.fxn='PS Fireworks';e.sx=128;e.ix=128;ch=true}
+    if(e.n==='Rainbow'&&e.fxn==='Rainbow'&&e.m12==null){e.m12=1;ch=true}});
+  if(!(CFG.mig>=2)){[['candy_stripes.gif','Candy stripes'],['santa.gif','Santa’s sleigh']].forEach(([f,n])=>{if(!CFG.scenes.some(x=>x.f===f))CFG.scenes.push({f,n})});CFG.mig=2;ch=true}
+  return ch;
+}
+let FX2D=new Set();
+
+/* ---------- helpers ---------- */
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),1900)}
+function pct(v){return Math.round(v/255*100)+'%'}
+function paint(r){r.style.setProperty('--p',(r.value-r.min)/(r.max-r.min)*100+'%')}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function api(path,body){const o=body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'};const r=await fetch(base+path,o);if(!r.ok)throw new Error(r.status);return r.json()}
+async function send(obj,msg){try{obj.v=true;S=await api('/json/state',obj);render();if(msg)toast(msg);setOK(true);return true}catch(e){setOK(false);toast('Can’t reach the lights');return false}}
+async function upload(name,blob){const fd=new FormData();fd.append('data',blob,'/'+name);const r=await fetch(base+'/upload',{method:'POST',body:fd});if(!r.ok)throw new Error('upload '+r.status)}
+async function saveCfg(){try{await upload('window_lights.json',new Blob([JSON.stringify(CFG)],{type:'application/json'}))}catch(e){toast('Couldn’t save settings to controller')}localStorage.setItem('wl_cfg',JSON.stringify(CFG))}
+function setOK(ok){$('dot').className='dot '+(ok?'ok':'bad');$('status').textContent=ok?(INFO.name||'Lights')+' · '+(S.on?'On':'Off')+' · '+pct(S.bri||0):'Not connected';$('ipCard').style.display=ok||onDevice?'none':'block'}
+const fxIdx=n=>[].concat(n).map(x=>EFF.findIndex(e=>e.toLowerCase()===String(x).toLowerCase())).find(i=>i>=0)??-1;
+const fxIdx1=n=>EFF.findIndex(e=>e.toLowerCase()===String(n).toLowerCase());
+const seg0=()=>(S.seg||[])[0]||{};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- sheet ---------- */
+function openSheet(html,onOpen){$('sheetBody').innerHTML=html;$('scrim').classList.add('show');$('sheet').classList.add('show');if(onOpen)onOpen($('sheetBody'))}
+function closeSheet(){$('scrim').classList.remove('show');$('sheet').classList.remove('show')}
+$('scrim').onclick=closeSheet;
+
+/* ---------- tabs ---------- */
+function go(t){document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('show',s.id==='t-'+t));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===t));window.scrollTo(0,0);if(t==='create')startPreview();else stopPreview();if(t==='show')buildShow()}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+
+/* ---------- render ---------- */
+function render(){
+  $('pwr').classList.toggle('on',!!S.on);
+  const r=$('bri');if(document.activeElement!==r){r.value=Math.min(S.bri||0,CFG?CFG.cap:255);paint(r)}$('briv').textContent=pct(S.bri||0);
+  const g=seg0();
+  document.querySelectorAll('[data-scene]').forEach(b=>b.classList.toggle('active',g.fx===imageFx&&g.n===b.dataset.scene));
+  document.querySelectorAll('[data-eff]').forEach(b=>{const e=CFG.effects[+b.dataset.eff];b.classList.toggle('active',!!e&&g.fx===fxIdx(e.fxn)&&g.fx!==imageFx)});
+  setOK(true);
+}
+function buildPlay(){
+  const sc=$('scenes');sc.innerHTML='';
+  CFG.scenes.forEach((s,i)=>{
+    const b=document.createElement('div');b.className='tile'+(imageFx<0?' locked':'');b.dataset.scene=s.f;
+    b.innerHTML=`<img class="pv" alt="" src="${base}/${encodeURI(s.f)}${s.ts?'?v='+s.ts:''}" onerror="this.style.opacity=.2"><div class="nm">${esc(s.n)}</div><button class="more" aria-label="Options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>`;
+    b.onclick=e=>{if(e.target.closest('.more'))return itemMenu('scenes',i);playScene(s)};
+    sc.appendChild(b);
+  });
+  const add=document.createElement('div');add.className='tile add';add.innerHTML='<div class="plus">+</div><div>New animation</div>';add.onclick=()=>go('create');sc.appendChild(add);
+  const ef=$('effects');ef.innerHTML='';
+  CFG.effects.forEach((e,i)=>{
+    const ok=fxIdx(e.fxn)>=0;const th=THEMES[e.t]||THEMES[0];const cols=e.col||th.c;
+    const b=document.createElement('div');b.className='tile'+(ok?'':' locked');b.dataset.eff=i;
+    b.innerHTML=`<div class="fxpv">${cols.map(c=>`<i style="background:rgb(${c});color:rgb(${c})"></i>`).join('')}</div><div class="nm">${esc(e.n)}</div><div class="sub">${esc(e.fxn)}</div><button class="more" aria-label="Options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>`;
+    b.onclick=ev=>{if(ev.target.closest('.more'))return itemMenu('effects',i);if(!ok)return toast('This WLED doesn’t have '+e.fxn);playEffect(e)};
+    ef.appendChild(b);
+  });
+  const a2=document.createElement('div');a2.className='tile add';a2.innerHTML='<div class="plus">+</div><div>Add effect</div>';a2.onclick=effectPicker;ef.appendChild(a2);
+  const n=$('fwnote');
+  if(imageFx<0&&EFF.length){n.style.display='block';n.innerHTML='Animations need WLED’s <b>Image</b> effect, which this controller (WLED '+esc(INFO.ver||'?')+') doesn’t have yet. Effects and messages work now; update the firmware to play animations.'}else n.style.display='none';
+}
+function stateFor(item,type){
+  if(type==='scenes')return{on:true,seg:[{id:0,fx:imageFx,n:item.f,sx:128,ix:0,c1:0,c2:0,c3:0,o1:false,o2:false,o3:false}]};
+  const th=THEMES[item.t]||THEMES[0];return{on:true,seg:[{id:0,fx:fxIdx(item.fxn),sx:item.sx??128,ix:item.ix??128,col:item.col||th.c,pal:item.pal??0,m12:item.m12??0}]};
+}
+function playScene(s){if(imageFx<0)return toast('Needs a firmware update (Image effect)');send(stateFor(s,'scenes'),s.n)}
+function playEffect(e){send(stateFor(e,'effects'),e.n)}
+function itemMenu(type,i){
+  const it=CFG[type][i];
+  openSheet(`<h3>${esc(it.n)}</h3><div class="act"><button id="m-ren">Rename</button>${type==='effects'?'<button id="m-upd">Update with what’s showing now</button>':''}<button id="m-pv">👁 Preview here (lights unchanged)</button>${type==='effects'?'<button id="m-try">⏱ Try on the window for 10 s</button>':''}<button id="m-up">Move up</button><button class="danger" id="m-del">Remove from list</button></div>`,b=>{
+    const pvb=b.querySelector('#m-pv');if(pvb)pvb.onclick=()=>type==='scenes'?previewScene(it):previewEffect(it);
+    const trb=b.querySelector('#m-try');if(trb)trb.onclick=()=>{closeSheet();tryLive(stateFor(it,'effects'),it.n)};
+    b.querySelector('#m-ren').onclick=async()=>{const n=prompt('New name',it.n);if(n){it.n=n.trim();await saveCfg();buildPlay();render()}closeSheet()};
+    const u=b.querySelector('#m-upd');if(u)u.onclick=async()=>{const g=seg0();Object.assign(it,{fxn:EFF[g.fx]||it.fxn,sx:g.sx,ix:g.ix,col:g.col,pal:g.pal});delete it.t;await saveCfg();buildPlay();closeSheet();toast('Updated')};
+    b.querySelector('#m-up').onclick=async()=>{if(i>0){CFG[type].splice(i-1,0,CFG[type].splice(i,1)[0]);await saveCfg();buildPlay();render()}closeSheet()};
+    b.querySelector('#m-del').onclick=async()=>{if(confirm('Remove “'+it.n+'” from the list?')){CFG[type].splice(i,1);await saveCfg();buildPlay();render()}closeSheet()};
+  });
+}
+
+/* ---------- effect picker ---------- */
+function effectPicker(){
+  const names=EFF.map((n,i)=>({n,i,d2:FX2D.has(i)})).filter(o=>o.n&&!/^RSVD|^-|^Image$/.test(o.n)).sort((a,b)=>(b.d2-a.d2)||a.n.localeCompare(b.n));
+  openSheet(`<h3>Add an effect</h3><p class="muted" style="margin:-4px 0 12px">Tap any effect to try it on the window, adjust it, then add it. ★ = made for 2D pictures, these look best on the window.</p>
+   <input type="search" id="fxq" placeholder="Search ${names.length} effects">
+   <div class="list" id="fxl" style="margin:10px 0;max-height:32vh;overflow:auto"></div>
+   <div class="card" style="padding:12px">
+    <div class="chips" id="fxth"></div>
+    <div class="row" style="margin-top:10px"><span class="lab">Speed</span><input id="fsx" type="range" min="0" max="255" value="128"><span class="val" id="fsxv">50%</span></div>
+    <div class="row"><span class="lab">Intensity</span><input id="fix" type="range" min="0" max="255" value="128"><span class="val" id="fixv">50%</span></div>
+   </div>
+   <div class="field" style="margin-top:12px"><input id="fxn" type="text" placeholder="Name it"><button class="btn" id="fxAdd">Add</button></div>`,b=>{
+    let cur=null,th=0;
+    const list=b.querySelector('#fxl');
+    const draw=q=>{list.innerHTML='';names.filter(o=>o.n.toLowerCase().includes(q)).forEach(o=>{const d=document.createElement('button');d.className='li'+(cur&&cur.i===o.i?' active':'');d.textContent=(o.d2?'★ ':'')+o.n;d.onclick=()=>{cur=o;b.querySelector('#fxn').value=o.n;apply();draw(q)};list.appendChild(d)})};
+    const apply=()=>{if(!cur)return;send({on:true,seg:[{id:0,fx:cur.i,sx:+b.querySelector('#fsx').value,ix:+b.querySelector('#fix').value,col:THEMES[th].c,pal:0,m12:0}]})};
+    b.querySelector('#fxq').oninput=e=>draw(e.target.value.toLowerCase());
+    const tb=b.querySelector('#fxth');THEMES.forEach((t,k)=>{const c=document.createElement('button');c.className='chip'+(k===th?' active':'');c.innerHTML=`<span class="sw">${t.c.map(x=>`<i style="background:rgb(${x})"></i>`).join('')}</span>${t.n}`;c.onclick=()=>{th=k;tb.querySelectorAll('.chip').forEach((z,j)=>z.classList.toggle('active',j===k));apply()};tb.appendChild(c)});
+    let tt;['fsx','fix'].forEach(k=>{const r=b.querySelector('#'+k);paint(r);r.oninput=()=>{paint(r);b.querySelector('#'+k+'v').textContent=pct(r.value);clearTimeout(tt);tt=setTimeout(apply,150)}});
+    b.querySelector('#fxAdd').onclick=async()=>{if(!cur)return toast('Pick an effect first');CFG.effects.push({n:b.querySelector('#fxn').value.trim()||cur.n,fxn:cur.n,t:th,sx:+b.querySelector('#fsx').value,ix:+b.querySelector('#fix').value});await saveCfg();buildPlay();render();closeSheet();toast('Added to Effects')};
+    draw('');
+  });
+}
+$('addFx2').onclick=effectPicker;
+
+/* ---------- message ---------- */
+$('msgGo').onclick=()=>{const i=fxIdx('Scrolling Text');if(i<0)return toast('No Scrolling Text effect');send({on:true,seg:[{id:0,fx:i,n:$('msg').value.trim()||'MERRY CHRISTMAS',sx:110,ix:128,col:[[255,40,40],[20,170,40],[0,0,0]]}]},'Scrolling your message')};
+
+/* ---------- show ---------- */
+let showDur=60,showLoops=1;
+document.querySelectorAll('#loopSeg button').forEach(b=>b.onclick=()=>{showLoops=+b.dataset.l;document.querySelectorAll('#loopSeg button').forEach(x=>x.classList.toggle('on',x===b));$('durLab').textContent=showLoops?'Effects for':'Each for'});
+const GIFLEN={};
+async function gifLength(f){ // total play time of one loop of a GIF, in ms (reads the frame delays)
+  if(GIFLEN[f])return GIFLEN[f];
+  for(let attempt=0;attempt<3;attempt++){
+  try{const r=await fetch(base+'/'+f,{cache:'no-store'});if(!r.ok)throw 0;const b=new Uint8Array(await r.arrayBuffer());
+    let ms=0,frames=0;for(let i=0;i<b.length-5;i++){if(b[i]===0x21&&b[i+1]===0xF9&&b[i+2]===4){let d=(b[i+4]|b[i+5]<<8)*10;if(d<20)d=100;ms+=d;frames++;i+=7}}
+    if(!frames)throw 0;GIFLEN[f]=ms;return ms}catch(e){await sleep(600)}}
+  return 0}
+document.querySelectorAll('#durSeg button').forEach(b=>b.onclick=()=>{showDur=+b.dataset.d;document.querySelectorAll('#durSeg button').forEach(x=>x.classList.toggle('on',x===b))});
+function buildShow(){
+  const box=$('showList');box.innerHTML='';
+  const sel=new Set(CFG.show||[]);
+  [['scenes','Animation'],['effects','Effect']].forEach(([type,lbl])=>CFG[type].forEach((it,i)=>{
+    const key=type+':'+(it.f||it.n);
+    const d=document.createElement('label');d.className='li';
+    d.innerHTML=`<input type="checkbox" value="${esc(key)}"${sel.has(key)?' checked':''}${type==='scenes'&&imageFx<0?' disabled':''}><span>${esc(it.n)}</span><span class="r">${lbl}</span>`;box.appendChild(d);
+  }));
+  loadPresets().then(loadSchedule);
+}
+function freeId(used){for(let i=1;i<250;i++)if(!PRESETS[i]&&!used.has(i))return i;return 249}
+async function waitPreset(id,name,ms=5000){ // WLED writes presets in the background: wait until it is really saved
+  const t0=Date.now();
+  while(Date.now()-t0<ms){await sleep(400);
+    try{const P=await (await fetch(base+'/presets.json',{cache:'no-store'})).json();if(P[id]&&P[id].n===name){PRESETS=P;return true}}catch(e){}}
+  return false}
+$('showGo').onclick=async()=>{
+  const keys=[...document.querySelectorAll('#showList input:checked')].map(c=>c.value);
+  if(keys.length<2)return toast('Tick at least two');
+  const btn=$('showGo');btn.disabled=true;btn.textContent='Building the show…';
+  try{
+    // write the show straight into WLED's presets file: every item gets its own exact settings
+    let P={};try{P=await (await fetch(base+'/presets.json',{cache:'no-store'})).json()}catch(e){}
+    if(!P||typeof P!=='object')P={};
+    for(const k of Object.keys(P))if(P[k]&&P[k].n&&(/^Show · /.test(P[k].n)||P[k].n==='Xmas show'))delete P[k];
+    if(!P['0'])P['0']={};
+    const free=()=>{for(let i=1;i<250;i++)if(!P[i])return i;throw new Error('full')};
+    const ids=[],durs=[],skipped=[],unsure=[],plan=[];
+    for(const k of keys){
+      const type=k.slice(0,k.indexOf(':')),key=k.slice(k.indexOf(':')+1);
+      const it=CFG[type].find(x=>(x.f||x.n)===key);if(!it)continue;
+      const st=stateFor(it,type);if(st.seg[0].fx<0){skipped.push(it.n);continue}
+      st.seg[0].frz=false;if(type==='effects')st.seg[0].n='';
+      const id=free();P[id]={n:'Show · '+it.n,...st};ids.push(id);
+      let d=showDur*10;if(type==='scenes'&&showLoops){btn.textContent='Timing '+it.n+'…';const ms=await gifLength(it.f);d=ms?Math.max(20,Math.ceil(ms*showLoops/100)):80*showLoops;if(!ms)unsure.push(it.n)}
+      plan.push(it.n+' · '+(d/10).toFixed(1)+'s');
+      durs.push(d);
+    }
+    if(ids.length<2)throw new Error('few');
+    const pl=free();P[pl]={n:'Xmas show',on:true,playlist:{ps:ids,dur:durs,transition:ids.map(()=>0),repeat:0,end:0}};
+    btn.textContent='Saving…';
+    await upload('presets.json',new Blob([JSON.stringify(P)],{type:'application/json'}));
+    await sleep(800);
+    const chk=await (await fetch(base+'/presets.json',{cache:'no-store'})).json();
+    if(!chk[pl]||!chk[pl].playlist)throw new Error('not saved');
+    PRESETS=chk;CFG.show=keys;await saveCfg();
+    $('showPlan').innerHTML='<b>Show order</b><br>'+plan.map(esc).join('<br>')+(unsure.length?'<br><i>Couldn’t read the length of: '+unsure.map(esc).join(', ')+' (given 8 s)</i>':'');$('showPlan').style.display='block';
+    await send({ps:pl},'Show started ✨'+(skipped.length?' (skipped: '+skipped.join(', ')+')':''));loadPresets();
+  }catch(e){toast('Couldn’t set up the show ('+e.message+')')}
+  btn.disabled=false;btn.textContent='Start the show';
+};
+$('showStop')&&($('showStop').onclick=()=>send({playlist:{},on:true},'Show stopped'));
+async function loadPresets(){
+  try{PRESETS=await (await fetch(base+'/presets.json',{cache:'no-store'})).json()}catch(e){PRESETS={}}
+  const box=$('presets');if(!box)return;box.innerHTML='';
+  const ids=Object.keys(PRESETS).filter(k=>k!=='0'&&PRESETS[k]&&PRESETS[k].n).sort((a,b)=>a-b);
+  if(!ids.length){box.innerHTML='<div class="muted">Nothing saved yet.</div>';return}
+  ids.forEach(id=>{const p=PRESETS[id];const d=document.createElement('div');d.className='li';d.style.cursor='pointer';
+    d.innerHTML=`<span>${esc(p.n)}</span><span class="r">${p.playlist?'Playlist':'Play'}</span><button class="del" title="Delete" style="margin-left:10px;background:none;border:0;color:var(--muted,#99a);font-size:18px;padding:0 4px;cursor:pointer">🗑</button>`;
+    d.onclick=e=>{if(e.target.classList.contains('del'))return;
+      if(p.playlist){const miss=(p.playlist.ps||[]).filter(x=>!PRESETS[x]);if(miss.length||!(p.playlist.ps||[]).length){toast('That show is missing some items, rebuilding it…');$('showGo').click();return}
+        send({ps:+id},'Playing '+p.n);return}
+      send({ps:+id},p.n)};
+    d.querySelector('.del').onclick=async()=>{if(!confirm('Delete “'+p.n+'”?'))return;await api('/json/state',{pdel:+id});await sleep(700);toast('Deleted');loadPresets()};
+    box.appendChild(d)});
+  const old=ids.filter(id=>/^Show · /.test(PRESETS[id].n)||PRESETS[id].n==='Xmas show');
+  if(old.length){const c=document.createElement('button');c.className='btn ghost full';c.style.marginTop='10px';c.textContent='Delete the saved show ('+old.length+' presets)';
+    c.onclick=async()=>{if(!confirm('Delete all '+old.length+' “Show ·” presets? (Start the show again to rebuild them)'))return;c.disabled=true;
+      c.textContent='Deleting…';
+      try{const P=await (await fetch(base+'/presets.json',{cache:'no-store'})).json();old.forEach(id=>delete P[id]);if(!P['0'])P['0']={};
+        await upload('presets.json',new Blob([JSON.stringify(P)],{type:'application/json'}));await sleep(500);toast('Saved show deleted')}
+      catch(e){for(const id of old){await api('/json/state',{pdel:+id});await sleep(700)}toast('Deleted')}
+      CFG.psMap={};await saveCfg();loadPresets()};box.appendChild(c)}
+}
+
+/* ---------- settings ---------- */
+function buildSettings(){
+  const c=$('cap');c.value=CFG.cap;paint(c);$('capv').textContent=pct(CFG.cap);$('bri').max=CFG.cap;paint($('bri'));
+  const l=INFO.leds||{};
+  const rows=[['WLED',INFO.ver||'–'],['LEDs',l.count??'–'],['Drawing now',l.pwr!=null?(l.pwr/1000).toFixed(2)+' A':'–'],['Power limit',l.maxpwr?(l.maxpwr/1000).toFixed(1)+' A':'–'],['Wi-Fi',INFO.wifi?INFO.wifi.signal+'%':'–'],['Animations',imageFx>=0?'Supported':'Needs update'],['Address',onDevice?location.host:base.replace('http://','')]];
+  $('info').innerHTML=rows.map(r=>`<span>${r[0]}</span><span>${esc(r[1])}</span>`).join('');
+}
+$('cap').oninput=e=>{paint(e.target);$('capv').textContent=pct(e.target.value)};
+$('cap').onchange=async e=>{CFG.cap=+e.target.value;$('bri').max=CFG.cap;if(S.bri>CFG.cap)send({bri:CFG.cap});paint($('bri'));await saveCfg();toast('Max brightness '+pct(CFG.cap))};
+$('ipGo').onclick=()=>{localStorage.setItem('wl_ip',$('ip').value.trim());base='http://'+$('ip').value.trim();load()};
+
+/* ---------- top controls ---------- */
+$('pwr').onclick=()=>send({on:!S.on},S.on?'Lights off':'Lights on');
+let bt;$('bri').oninput=e=>{paint(e.target);$('briv').textContent=pct(e.target.value);clearTimeout(bt);bt=setTimeout(()=>send({on:true,bri:+e.target.value}),120)};
+
+/* ======================= CREATE (animation maker) ======================= */
+const NF=60, FRAME_MS=120;
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];
+const TWO=Math.PI*2;
+function flakes(n,seed){const r=rng(seed);return Array.from({length:n},()=>[r()*920-460,r()*1800,r()<.75?1:2,r()*TWO,15+r()*25])}
+function snowK(x,y,t,F){let best=0;for(const f of F){const yy=((f[1]-f[2]*1800*t)%1800+1800)%1800,xx=f[0]+f[4]*Math.sin(TWO*t+f[3]);const d=Math.hypot(x-xx,(y-yy)/1.3);if(d<34)best=Math.max(best,1-d/34)}return best}
+function inTree(x,y,tiers){if(Math.abs(x)<95&&y>=175&&y<310)return['trunk',0];for(const[yb,yt,hw]of tiers)if(y>=yb&&y<=yt){const w=hw*(yt-y)/(yt-yb)+10;if(Math.abs(x)<=w)return['green',1-Math.abs(x)/Math.max(w,1)]}return[null,0]}
+let textMask=null;
+const TEMPLATES=[
+ {id:'snow',name:'Snowfall',ic:'❄️',opts:{bg:'#00124f',fg:'#ffffff',amount:60,ground:true},
+  prep(o){o._F=flakes(o.amount,3)},
+  px(x,y,t,o){const bg=(o.ground&&y<200)?[200,205,220]:hex(o.bg);const k=snowK(x,y,t,o._F);return k>0?mix(bg,hex(o.fg),Math.min(1,.35+.65*k)):bg}},
+ {id:'stars',name:'Twinkling stars',ic:'✨',opts:{bg:'#000000',fg:'#ffd27a',fg2:'#ffffff',amount:35},
+  prep(o){const r=rng(5);o._s=LAYOUT.cells.map(()=>r()*100<o.amount?[r()*TWO,1+Math.floor(r()*2),r()<.5]:null)},
+  px(x,y,t,o,i){const s=o._s[i];if(!s)return hex(o.bg);const k=Math.max(0,Math.sin(TWO*t*s[1]+s[0]))**3;return mix(hex(o.bg),hex(s[2]?o.fg:o.fg2),k)}},
+ {id:'tree',name:'Christmas tree',ic:'🎄',opts:{fg:'#14a83a',fg2:'#f5c34a',bg:'#00061e',snow:true,amount:12},
+  prep(o){const r=rng(11);o._F=flakes(40,9);o._b=LAYOUT.cells.map(()=>r()*100<o.amount?[[[230,20,20],[255,170,0],[60,110,255],[200,0,160]][Math.floor(r()*4)],r()*TWO]:null)},
+  px(x,y,t,o,i){const [k,c]=inTree(x,y,[[300,760,410],[650,1150,330],[1050,1500,240]]);const sd=Math.hypot(x,(y-1580)*.8);
+   if(sd<110)return mix([0,0,0],hex(o.fg2),(.85+.15*Math.sin(TWO*t*2))*Math.min(1,1.4-sd/110));
+   if(k==='trunk')return[100,40,8];
+   if(k==='green'){const b=o._b[i];if(b)return mix([0,0,0],b[0],.7+.3*Math.sin(TWO*t+b[1]));if(Math.sin(y/55-x/90-TWO*t*2)>.985)return hex(o.fg2);const g=hex(o.fg);return mix(g.map(v=>v*.45),g,.35+.65*c)}
+   const bg=y<200?[180,185,200]:hex(o.bg);if(!o.snow)return bg;const s=snowK(x,y,t,o._F);return s>0?mix(bg,[255,255,255],Math.min(1,.3+.7*s)):bg}},
+ {id:'wreath',name:'Wreath',ic:'💚',opts:{fg:'#0f8a2a',fg2:'#ffc850',bow:'#e00010',bg:'#000000'},
+  prep(o){const r=rng(5);o._w=LAYOUT.cells.map(()=>{const v=r();return v<.12?'b':v<.32?['l',r()*TWO]:null});o._st=LAYOUT.cells.map(()=>r()<.25?[r()*TWO,1+Math.floor(r()*2)]:null)},
+  px(x,y,t,o,i){const CY=640,RO=380,RI=215,r=Math.hypot(x,y-CY),a=Math.atan2(y-CY,x);const bx=x,by=y-(CY-RO+20);
+   if(Math.abs(by)<70&&Math.abs(bx)<200&&Math.abs(by)<70*(1-Math.abs(bx)/220)+25)return hex(o.bow);
+   if(r>=RI&&r<=RO){const w=o._w[i];if(w==='b')return[220,0,0];if(w)return mix(hex(o.fg2).map(v=>v*.15),hex(o.fg2),.5+.5*Math.sin(TWO*t*2+w[1]));const g=hex(o.fg);return g.map(v=>v*(.75+.25*Math.cos(a*6+(r-RI)/40)))}
+   const s=y>1200&&o._st[i];if(s)return mix(hex(o.bg),hex(o.fg2),Math.max(0,Math.sin(TWO*t*s[1]+s[0]))**3);return hex(o.bg)}},
+ {id:'stripes',name:'Candy stripes',ic:'🍭',opts:{fg:'#ff0018',fg2:'#ffffff',bg:'#000000',amount:50},
+  px(x,y,t,o){const w=60+o.amount*2;const v=((x+y)/w-t*2)%2;return(v<0?v+2:v)<1?hex(o.fg):hex(o.fg2)}},
+ {id:'fire',name:'Fireplace',ic:'🔥',opts:{fg:'#ff5a00',fg2:'#ffd060',bg:'#000000',amount:55},
+  px(x,y,t,o){const h=200+o.amount*12;const n=Math.sin(x/60+TWO*t*3)*.5+Math.sin(x/23-TWO*t*5)*.3+Math.sin(x/11+TWO*t*7)*.2;const top=h*(.75+.25*n);if(y>top)return hex(o.bg);const k=1-y/top;return mix(hex(o.fg).map(v=>v*.4),k>.5?hex(o.fg2):hex(o.fg),Math.min(1,k*1.6))}},
+ {id:'wave',name:'Colour wave',ic:'🌈',opts:{fg:'#e01414',fg2:'#14b43c',bg:'#ffd27a'},
+  px(x,y,t,o){const v=(Math.sin(y/180+TWO*t)+1)/2,u=(Math.sin(x/140-TWO*t)+1)/2;return mix(mix(hex(o.fg),hex(o.fg2),v),hex(o.bg),u*.35)}},
+ {id:'text',name:'Still message',ic:'💬',opts:{text:'MERRY\nXMAS',fg:'#ff2a2a',fg2:'#ffd27a',bg:'#000000',twinkle:true},
+  prep(o){textMask=makeTextMask(o.text);const r=rng(4);o._tw=LAYOUT.cells.map(()=>[r()*TWO,1+Math.floor(r()*2)])},
+  px(x,y,t,o,i){const m=sampleMask(textMask,x,y);if(m>.35){const tw=o._tw[i];return o.twinkle?mix(hex(o.fg),hex(o.fg2),Math.max(0,Math.sin(TWO*t*tw[1]+tw[0]))**4):hex(o.fg)}return hex(o.bg)}},
+ {id:'photo',name:'My photo / GIF / video',ic:'🖼️',opts:{fit:'cover'},px(x,y,t,o,i,f){return f?f[i]:[0,0,0]}}
+];
+const LABELS={bg:'Background',fg:'Colour 1',fg2:'Colour 2',bow:'Bow',amount:'Amount',ground:'Snow on the ground',snow:'Falling snow',twinkle:'Twinkle',text:'Message (new line = next row)',fit:'Fit'};
+let tpl=TEMPLATES[0],opts={},frames=null,media=null;
+
+/* text mask: draw text on a canvas shaped like the window (mm space) */
+function makeTextMask(txt){
+  const c=document.createElement('canvas');c.width=90;c.height=175;const g=c.getContext('2d');
+  g.fillStyle='#000';g.fillRect(0,0,90,175);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
+  const lines=String(txt||'').toUpperCase().split('\n').filter(Boolean).slice(0,4);if(!lines.length)return g.getImageData(0,0,90,175);
+  const area=[[0,115],[121,172]];// rectangle rows (mm/10 from bottom), arch
+  const H=lines.length<=2?115/lines.length:115/lines.length;
+  lines.forEach((l,k)=>{let fs=Math.min(H*.8,90/(l.length*.62));g.font=`900 ${fs}px Arial,sans-serif`;g.fillText(l,45,175-(115-(k+.5)*H)-2)});
+  return g.getImageData(0,0,90,175);
+}
+function sampleMask(m,x,y){if(!m)return 0;const X=Math.round((x+450)/10),Y=Math.round(175-(y+10)/10);if(X<0||Y<0||X>=90||Y>=175)return 0;return m.data[(Y*90+X)*4]/255}
+
+/* media import → per-LED colours per frame */
+
+/* small GIF decoder (no browser support needed) → array of canvases */
+function decodeGIF(buf){
+  const b=new Uint8Array(buf);let p=0;const u16=()=>{const v=b[p]|b[p+1]<<8;p+=2;return v};
+  if(String.fromCharCode(b[0],b[1],b[2])!=='GIF')throw new Error('not gif');
+  p=6;const W=u16(),H=u16(),pf=b[p++];p+=2;let gct=null;
+  if(pf&0x80){const n=2<<(pf&7);gct=b.subarray(p,p+n*3);p+=n*3}
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  let img=g.createImageData(W,H),disp=0,trans=-1,prev=null;const frames=[];
+  while(p<b.length){const t=b[p++];
+    if(t===0x21){const lab=b[p++];
+      if(lab===0xF9){p++;const f=b[p++];disp=(f>>2)&7;p+=2;trans=(f&1)?b[p]:-1;p++;p++}
+      else{while(b[p]){p+=b[p]+1}p++}}
+    else if(t===0x2C){const x0=u16(),y0=u16(),w=u16(),h=u16(),f=b[p++];let ct=gct;
+      if(f&0x80){const n=2<<(f&7);ct=b.subarray(p,p+n*3);p+=n*3}
+      const il=f&0x40,mcs=b[p++];const data=[];while(b[p]){data.push(b.subarray(p+1,p+1+b[p]));p+=b[p]+1}p++;
+      const d=new Uint8Array(data.reduce((a,c)=>a+c.length,0));let o=0;data.forEach(c=>{d.set(c,o);o+=c.length});
+      // LZW
+      const px=new Uint8Array(w*h);const clr=1<<mcs,eoi=clr+1;let cs=mcs+1,nx=eoi+1,old=-1;
+      const pre=new Int32Array(4096),suf=new Uint8Array(4096),len=new Uint16Array(4096);
+      for(let i=0;i<clr;i++){pre[i]=-1;suf[i]=i;len[i]=1}
+      let bits=0,acc=0,ip=0,op=0;
+      const emit=c=>{const L=len[c];let q=op+L-1,k=c;while(k>=0&&q>=op){if(q<px.length)px[q]=suf[k];q--;k=pre[k]}op+=L};
+      const first=c=>{while(pre[c]>=0)c=pre[c];return suf[c]};
+      while(ip<d.length||bits>=cs){while(bits<cs&&ip<d.length){acc|=d[ip++]<<bits;bits+=8}if(bits<cs)break;
+        const c=acc&((1<<cs)-1);acc>>=cs;bits-=cs;
+        if(c===clr){cs=mcs+1;nx=eoi+1;old=-1;continue}if(c===eoi)break;
+        if(old<0){emit(c);old=c;continue}
+        if(c<nx){emit(c);if(nx<4096){pre[nx]=old;suf[nx]=first(c);len[nx]=len[old]+1;nx++}}
+        else{if(nx<4096){pre[nx]=old;suf[nx]=first(old);len[nx]=len[old]+1;nx++}emit(nx-1)}
+        old=c;if(nx===(1<<cs)&&cs<12)cs++}
+      if(disp===3)prev=new Uint8ClampedArray(img.data);
+      const rows=[];if(il){[[0,8],[4,8],[2,4],[1,2]].forEach(([s,st])=>{for(let y=s;y<h;y+=st)rows.push(y)})}else for(let y=0;y<h;y++)rows.push(y);
+      rows.forEach((y,ri)=>{for(let x=0;x<w;x++){const ci=px[ri*w+x];if(ci===trans)continue;const X=x0+x,Y=y0+y;if(X>=W||Y>=H)continue;const q=(Y*W+X)*4;img.data[q]=ct[ci*3];img.data[q+1]=ct[ci*3+1];img.data[q+2]=ct[ci*3+2];img.data[q+3]=255}});
+      const c2=document.createElement('canvas');c2.width=W;c2.height=H;c2.getContext('2d').putImageData(img,0,0);frames.push(c2);
+      if(disp===2){for(let y=y0;y<y0+h&&y<H;y++)for(let x=x0;x<x0+w&&x<W;x++){const q=(y*W+x)*4;img.data[q]=img.data[q+1]=img.data[q+2]=0;img.data[q+3]=255}}
+      else if(disp===3&&prev)img.data.set(prev);
+      disp=0;trans=-1}
+    else break}
+  return frames;
+}
+
+/* ---------------- MUSIC MODE ---------------- */
+const MUS={on:false,mode:'spec',ws:null,ctx:null,an:null,stream:null,timer:null,prev:null,max:[],avg:0,lastBeat:0,beatK:0,ci:0,lock:null,busy:false};
+const XCOL=[[255,20,30],[20,200,60],[255,190,40],[255,255,255],[40,90,255],[255,60,180]];
+function mHelp(html){const h=$('mHelp');h.innerHTML=html;h.style.display=html?'block':'none'}
+document.querySelectorAll('#mModes .chip').forEach(c=>c.onclick=()=>{document.querySelectorAll('#mModes .chip').forEach(z=>z.classList.toggle('active',z===c));const was=MUS.mode;MUS.mode=c.dataset.m;if(MUS.on&&was!==MUS.mode)mRestore(false)});
+function mSend(o){const j=JSON.stringify(o);
+  if(MUS.ws&&MUS.ws.readyState===1){if(MUS.ws.bufferedAmount>4000)return;MUS.ws.send(j);return}
+  if(MUS.busy)return;MUS.busy=true;fetch(base+'/json/state',{method:'POST',headers:{'Content-Type':'application/json'},body:j}).catch(()=>{}).finally(()=>MUS.busy=false)}
+function mRestore(final){const p=MUS.prev;if(!p)return;const sg=p.seg&&p.seg[0]||{};
+  mSend({on:true,bri:p.bri,tt:7,seg:[{id:0,frz:false,fx:sg.fx,sx:sg.sx,ix:sg.ix,pal:sg.pal,col:sg.col,n:sg.n}]});if(final)MUS.prev=null}
+async function mStart(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    mHelp(`<b>Chrome blocks the microphone on this page</b> because the lights use plain http. One-time fix:<br>
+    1. In Chrome, go to <b>chrome://flags/#unsafely-treat-insecure-origin-as-secure</b><br>
+    2. Type <b>${location.origin.startsWith('http')?location.origin:'http://192.168.2.79'}</b> in the box and set it to <b>Enabled</b><br>
+    3. Tap <b>Relaunch</b>, reopen this app and press Start again.`);return}
+  try{MUS.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  catch(e){mHelp('The microphone was blocked. Allow it in Chrome: tap the icon left of the address → Permissions → Microphone → Allow.');return}
+  mHelp('');
+  MUS.ctx=new (window.AudioContext||window.webkitAudioContext)();
+  const src=MUS.ctx.createMediaStreamSource(MUS.stream);MUS.an=MUS.ctx.createAnalyser();MUS.an.fftSize=2048;MUS.an.smoothingTimeConstant=0.55;src.connect(MUS.an);
+  MUS.prev=JSON.parse(JSON.stringify(S||{}));MUS.max=new Array(16).fill(0.02);MUS.avg=0.01;
+  try{MUS.ws=new WebSocket((base?base.replace('http','ws'):(location.protocol==='https:'?'wss://':'ws://')+location.host)+'/ws');MUS.ws.onerror=()=>{MUS.ws=null}}catch(e){MUS.ws=null}
+  try{MUS.lock=await navigator.wakeLock.request('screen')}catch(e){}
+  MUS.sentOn=false;MUS.on=true;$('mGo').textContent='⏹ Stop';MUS.timer=setInterval(mTick,70);
+}
+function mStop(){MUS.on=false;clearInterval(MUS.timer);$('mGo').textContent='🎵 Start listening';
+  if(MUS.stream)MUS.stream.getTracks().forEach(t=>t.stop());if(MUS.ctx)MUS.ctx.close();
+  setTimeout(()=>{mRestore(true);setTimeout(()=>{if(MUS.ws){MUS.ws.close();MUS.ws=null}},400)},150);
+  try{MUS.lock&&MUS.lock.release()}catch(e){}}
+$('mGo').onclick=()=>MUS.on?mStop():mStart();
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&MUS.on)mStop()});
+function mBands(){const an=MUS.an,n=an.frequencyBinCount,d=new Float32Array(n);an.getFloatFrequencyData(d);
+  const hz=MUS.ctx.sampleRate/2/n,out=[];
+  for(let b=0;b<16;b++){const f0=40*Math.pow(8000/40,b/16),f1=40*Math.pow(8000/40,(b+1)/16);let s=0,c=0;
+    for(let i=Math.floor(f0/hz);i<=Math.ceil(f1/hz)&&i<n;i++){s+=Math.pow(10,d[i]/20);c++}out.push(c?s/c:0)}
+  return out}
+function mTick(){
+  const sens=+$('mSens').value,raw=mBands();
+  const lv=raw.map((v,i)=>{MUS.max[i]=Math.max(MUS.max[i]*0.995,v,0.0004/sens);return Math.min(1,Math.pow(v/MUS.max[i],1.4)*sens)});
+  const bass=(lv[0]+lv[1]+lv[2]+lv[3])/4,vol=lv.reduce((a,b)=>a+b,0)/16;
+  MUS.avg=MUS.avg*0.92+bass*0.08;const now=performance.now();let beat=false;
+  if(bass>MUS.avg*1.3+0.08&&bass>0.35&&now-MUS.lastBeat>200){beat=true;MUS.lastBeat=now}
+  MUS.beatK=beat?1:MUS.beatK*0.72;
+  // meter
+  const cv=$('mMeter'),g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);
+  lv.forEach((v,i)=>{g.fillStyle=`hsl(${i*8},90%,${45+15*MUS.beatK}%)`;const h=v*36;g.fillRect(4+i*20,38-h,14,h)});
+  const bri0=Math.max(30,(MUS.prev&&MUS.prev.bri)||128);
+  if(MUS.mode==='spec'){
+    const W=LAYOUT.w,H=LAYOUT.h,c=W/2,arr=[];
+    for(let y=0;y<H;y++){const b=Math.min(15,Math.floor((H-1-y)/2)),L=Math.round(lv[b]*c);
+      const t=b/15,col=t<.33?[255,Math.round(40+300*t),30]:t<.66?[Math.round(255-500*(t-.33)),210,40]:[Math.round(90+400*(t-.66)),255,Math.round(120+400*(t-.66))];
+      const hex=col.map(v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,'0')).join('');
+      const r0=y*W;if(c-L>0)arr.push(r0,r0+c-L,'000000');if(L>0)arr.push(r0+c-L,r0+c+L,hex);if(c+L<W)arr.push(r0+c+L,r0+W,'000000')}
+    if(!S||!S.on){if(!MUS.sentOn){mSend({on:true});MUS.sentOn=true;return}}mSend({seg:[{id:0,i:arr}]});
+  }else if(MUS.mode==='beat'){
+    if(beat)MUS.ci=(MUS.ci+1)%XCOL.length;
+    mSend({on:true,tt:0,bri:Math.round(bri0*(0.12+0.88*MUS.beatK)),seg:[{id:0,frz:false,fx:0,col:[XCOL[MUS.ci]]}]});
+  }else{
+    mSend({on:true,tt:0,bri:Math.round(bri0*(0.25+0.75*Math.max(MUS.beatK,vol)))});
+  }
+}
+
+
+/* ---------------- LIVE VIEW ---------------- */
+const LIVE={ws:null,map:null,last:0};
+function drawWindow(cv,colorAt){
+  const g=cv.getContext('2d');const W=cv.width,H=cv.height,S=W/1000,ox=W/2,oy=H-8;
+  g.fillStyle='#05070e';g.fillRect(0,0,W,H);
+  g.strokeStyle='#29345c';g.lineWidth=1.5;g.strokeRect(ox-450*S,oy-1150*S,900*S,1150*S);
+  g.beginPath();const a=Math.acos(450/540);g.moveTo(ox-450*S,oy-1190*S);g.arc(ox,oy-1190*S,540*S,Math.PI+a,2*Math.PI-a);g.lineTo(ox+450*S,oy-1190*S);g.closePath();g.stroke();
+  LAYOUT.cells.forEach(([gi,x,y],i)=>{const c=colorAt(gi,i)||[0,0,0];const lit=c[0]+c[1]+c[2]>18;
+    g.beginPath();g.arc(ox+x*S,oy-y*S,lit?3.6:1.3,0,Math.PI*2);g.fillStyle=lit?`rgb(${c[0]},${c[1]},${c[2]})`:'#1e2440';g.fill()});
+}
+async function liveStart(){
+  if(!LIVE.map){try{const m=await (await fetch(base+'/ledmap.json',{cache:'no-store'})).json();LIVE.map=m.map||m}catch(e){LIVE.map=[]}}
+  const inv=new Map();LIVE.map.forEach((led,gi)=>{if(led>=0)inv.set(gi,led)});
+  try{LIVE.ws=new WebSocket((base?base.replace('http','ws'):'ws://'+location.host)+'/ws')}catch(e){return toast('Live view not available')}
+  LIVE.ws.binaryType='arraybuffer';
+  LIVE.ws.onopen=()=>{LIVE.ws.send('{"lv":true}');$('liveTxt').textContent='Live from the window';$('liveGo').textContent='⏸ Stop'};
+  LIVE.ws.onmessage=e=>{if(typeof e.data==='string')return;const b=new Uint8Array(e.data);if(b[0]!==76)return;
+    const now=performance.now();if(now-LIVE.last<60)return;LIVE.last=now;
+    if(b[1]===2){const w=b[2],h=b[3];drawWindow($('liveCv'),gi=>{const x=gi%LAYOUT.w,y=(gi/LAYOUT.w)|0;
+        const X=Math.floor(x*w/LAYOUT.w),Y=Math.floor(y*h/LAYOUT.h),o=4+(Y*w+X)*3;return[b[o],b[o+1],b[o+2]]})}
+    else{const n=(b.length-2)/3,total=586,skip=Math.max(1,Math.round(total/n));
+      drawWindow($('liveCv'),gi=>{const led=inv.get(gi);if(led==null)return null;const k=Math.floor(led/skip),o=2+k*3;return[b[o],b[o+1],b[o+2]]})}};
+  LIVE.ws.onclose=()=>{LIVE.ws=null;$('liveGo').textContent='▶ Watch';$('liveTxt').textContent='See what the window is showing right now.'};
+}
+function liveStop(){if(LIVE.ws){try{LIVE.ws.send('{"lv":false}')}catch(e){}LIVE.ws.close();LIVE.ws=null}}
+$('liveGo').onclick=()=>LIVE.ws?liveStop():liveStart();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)liveStop()});
+setTimeout(()=>drawWindow($('liveCv'),()=>null),50);
+
+
+/* ---------------- PREVIEW (on the phone only) ---------------- */
+const GAMMA=v=>Math.round(255*Math.pow(v/255,2.2)*0.85+ (v>0?18:0)); // rough look of an LED at night
+async function previewScene(it){
+  openSheet(`<h3>${esc(it.n)}</h3><p class="muted" style="margin:-4px 0 10px">Preview only, the lights aren't changed.</p>
+   <div style="display:flex;justify-content:center"><canvas id="pvCv" width="260" height="472" style="width:200px;height:363px;border-radius:14px;background:#05070e"></canvas></div>
+   <div class="act" style="margin-top:12px"><button id="pvPlay">▶ Play it on the window</button><button id="pvClose">Close</button></div>`,async b=>{
+    let fr=null,timer=null,k=0;
+    b.querySelector('#pvClose').onclick=()=>{clearInterval(timer);closeSheet()};
+    b.querySelector('#pvPlay').onclick=()=>{clearInterval(timer);closeSheet();playScene(it)};
+    try{const buf=await (await fetch(base+'/'+it.f,{cache:'no-store'})).arrayBuffer();
+      const ims=decodeGIF(buf);const W=LAYOUT.w,H=LAYOUT.h;
+      fr=ims.map(c=>{const g=c.getContext('2d'),d=g.getImageData(0,0,c.width,c.height).data;
+        return LAYOUT.cells.map(([gi])=>{const x=Math.floor((gi%W)*c.width/W),y=Math.floor(((gi/W)|0)*c.height/H),p=(y*c.width+x)*4;return[d[p],d[p+1],d[p+2]]})});
+      const ms=(await gifLength(it.f))/Math.max(1,fr.length)||120;
+      const cv=b.querySelector('#pvCv');
+      const tick=()=>{const f=fr[k++%fr.length];drawWindow(cv,(gi,i)=>{const c=f[i];return[GAMMA(c[0]),GAMMA(c[1]),GAMMA(c[2])]})};
+      tick();timer=setInterval(()=>{if(!$('pvCv'))return clearInterval(timer);tick()},ms);
+    }catch(e){b.querySelector('#pvCv').replaceWith(Object.assign(document.createElement('p'),{textContent:'Couldn’t load that animation from the controller.'}))}
+  });
+}
+
+/* ---------------- SCHEDULE ---------------- */
+let CFGDEV=null;
+const two=n=>String(n).padStart(2,'0');
+async function loadSchedule(){
+  try{CFGDEV=await (await fetch(base+'/json/cfg',{cache:'no-store'})).json()}catch(e){CFGDEV=null}
+  try{const i=await api('/json/info');$('schClock').textContent='Controller time: '+(i.time||'unknown')+(i.time?'':' (set the time zone in WLED → Config → Time & Macros)')}catch(e){}
+  const sel=$('schPreset');sel.innerHTML='';
+  const ids=Object.keys(PRESETS).filter(k=>k!=='0'&&PRESETS[k]&&PRESETS[k].n&&!/^Show · |^Lights off$|^Xmas show · /.test(PRESETS[k].n));
+  ids.forEach(id=>{const o=document.createElement('option');o.value=id;o.textContent=PRESETS[id].n;sel.appendChild(o)});
+  const xs=ids.find(k=>PRESETS[k].n==='Xmas show');if(xs)sel.value=xs;
+  const sc=CFG.sched;if(sc){$('schOnMode').value=sc.mode;$('schOnTime').value=sc.on;$('schOffTime').value=sc.off;$('schCount').checked=!!sc.count;$('schEn').checked=sc.en!==false;if(sc.preset&&PRESETS[sc.preset])sel.value=sc.preset}
+  $('schOnTime').style.display=$('schOnMode').value==='time'?'':'none';
+}
+$('schOnMode').onchange=()=>{$('schOnTime').style.display=$('schOnMode').value==='time'?'':'none'};
+async function writePresets(mut){const P=await (await fetch(base+'/presets.json',{cache:'no-store'})).json();if(!P['0'])P['0']={};mut(P);
+  await upload('presets.json',new Blob([JSON.stringify(P)],{type:'application/json'}));await sleep(600);PRESETS=P;return P}
+$('schSave').onclick=async()=>{
+  const btn=$('schSave');btn.disabled=true;btn.textContent='Saving…';
+  try{
+    const mode=$('schOnMode').value,[oh,om]=$('schOnTime').value.split(':').map(Number),[fh,fm]=$('schOffTime').value.split(':').map(Number);
+    const base_ps=+$('schPreset').value,count=$('schCount').checked,en=$('schEn').checked?1:0;
+    if(!base_ps)throw new Error('pick what to play');
+    const info=[];let offId,dayIds=[];
+    const now=new Date(),yr=now.getMonth()===11||now.getMonth()<1?(now.getMonth()===11?now.getFullYear():now.getFullYear()-1):now.getFullYear();
+    await writePresets(P=>{
+      for(const k of Object.keys(P))if(P[k]&&P[k].n&&(/^Xmas show · |^Countdown · /.test(P[k].n)))delete P[k];
+      const free=()=>{for(let i=1;i<250;i++)if(!P[i])return i;throw new Error('presets full')};
+      offId=Object.keys(P).find(k=>P[k]&&P[k].n==='Lights off');if(!offId){offId=free();P[offId]={n:'Lights off',on:false}}
+      if(count&&P[base_ps]){
+        const basePl=P[base_ps].playlist;const items=basePl?basePl.ps:[base_ps],durs=basePl?basePl.dur:[600];
+        const textFx=fxIdx('Scrolling Text');
+        for(let d=new Date(now.getFullYear(),now.getMonth(),now.getDate());d<=new Date(yr,11,25)&&dayIds.length<7;d.setDate(d.getDate()+1)){
+          const left=Math.round((new Date(yr,11,25)-d)/864e5);
+          let first=null;
+          if(left>0&&textFx>=0){first=free();P[first]={n:'Countdown · '+left,on:true,seg:[{id:0,fx:textFx,n:left+(left===1?' SLEEP TO GO!':' SLEEPS TO GO!'),sx:110,ix:128,c1:0,c2:0,c3:0,o1:false,o2:false,o3:false,col:[[255,40,40],[0,0,0],[0,0,0]],pal:0,frz:false}]}}
+          else if(left===0&&textFx>=0){first=free();P[first]={n:'Countdown · 0',on:true,seg:[{id:0,fx:textFx,n:'MERRY CHRISTMAS!',sx:110,ix:128,c1:0,c2:0,c3:0,o1:false,o2:false,o3:false,col:[[255,215,60],[0,0,0],[0,0,0]],pal:0,frz:false}]}}
+          const id=free();P[id]={n:'Xmas show · '+d.getDate()+' Dec',on:true,playlist:{ps:first?[first,...items]:items,dur:first?[200,...durs]:durs,transition:(first?[0,...items]:items).map(()=>0),repeat:0,end:0}};
+          dayIds.push({id,mon:d.getMonth()+1,day:d.getDate(),left});
+        }
+      }
+    });
+    const ins=[];
+    if(count&&dayIds.length){
+      const h=mode==='time'?oh:20,m=mode==='time'?om:0;
+      dayIds.forEach(x=>ins.push({en,hour:h,min:m,macro:x.id,dow:127,start:{mon:x.mon,day:x.day},end:{mon:x.mon,day:x.day}}));
+      info.push('Countdown set for '+dayIds.length+' nights, starting '+two(h)+':'+two(m)+(mode==='sunset'?' (countdown needs a set time, so 8 pm is used)':''));
+    }else if(mode==='time'){ins.push({en,hour:oh,min:om,macro:base_ps,dow:127,start:{mon:1,day:1},end:{mon:12,day:31}});info.push('On at '+two(oh)+':'+two(om))}
+    ins.push({en,hour:fh,min:fm,macro:+offId,dow:127,start:{mon:1,day:1},end:{mon:12,day:31}});info.push('Off at '+two(fh)+':'+two(fm));
+    // sunrise slot (unused) then sunset slot
+    ins.push({en:0,hour:255,min:0,macro:0,dow:127,start:{mon:1,day:1},end:{mon:12,day:31}});
+    ins.push({en:(mode==='sunset'&&!(count&&dayIds.length))?en:0,hour:255,min:0,macro:base_ps,dow:127,start:{mon:1,day:1},end:{mon:12,day:31}});
+    if(mode==='sunset'&&!(count&&dayIds.length))info.unshift('On at sunset');
+    const body={timers:{ins}};
+    const ntp=CFGDEV&&CFGDEV.if&&CFGDEV.if.ntp;
+    if(!ntp||!ntp.en||(!ntp.lt&&!ntp.ln))body.if={ntp:{en:true,lt:-33.87,ln:151.21}};
+    const r=await fetch(base+'/json/cfg',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok)throw new Error('controller said '+r.status);
+    CFG.sched={mode,on:$('schOnTime').value,off:$('schOffTime').value,count,en:!!en,preset:base_ps};await saveCfg();
+    $('schInfo').textContent=(en?'✓ ':'Schedule paused. ')+info.join(' · ');toast('Schedule saved');loadPresets();
+  }catch(e){toast('Couldn’t save the schedule ('+e.message+')')}
+  btn.disabled=false;btn.textContent='Save schedule';
+};
+
+
+/* ---------------- EFFECT SIMULATIONS (approximate copies of WLED effects) ---------------- */
+const SIM=(()=>{
+  const W=LAYOUT.w,H=LAYOUT.h,N=LAYOUT.cells.length;
+  const hsv=(h,s=1,v=1)=>{h=((h%1)+1)%1*6;const i=h|0,f=h-i,p=v*(1-s),q=v*(1-s*f),t=v*(1-s*(1-f));
+    const [r,g,b]=[[v,t,p],[q,v,p],[p,v,t],[p,q,v],[t,p,v],[v,p,q]][i];return[r*255,g*255,b*255]};
+  const mix=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];
+  const sc=(c,k)=>[c[0]*k,c[1]*k,c[2]*k];
+  const gx=gi=>gi%W, gy=gi=>(gi/W)|0;
+  const idx1D=(gi,m12)=>m12===1?gy(gi):(m12===2?Math.round(Math.hypot(gx(gi),H-1-gy(gi))):m12===3?Math.max(gx(gi),H-1-gy(gi)):gi);
+  const len1D=m12=>m12===1?H:(m12===2?Math.ceil(Math.hypot(W,H)):m12===3?Math.max(W,H):W*H);
+  const rnd=s=>{s=Math.sin(s*12.9898)*43758.5453;return s-Math.floor(s)};
+  const sims={
+    'rainbow':(it,t)=>{const m=it.m12??0,L=len1D(m),sp=(it.sx??128)/128;return gi=>hsv(idx1D(gi,m)/L*((it.ix??128)/64+0.25)-t*0.00025*sp)},
+    'colorloop':(it,t)=>{const sp=(it.sx??128)/128;return()=>hsv(t*0.0002*sp)},
+    'plasma':(it,t,c)=>{const m=it.m12??0,L=len1D(m),sp=(it.sx??128)/128;return gi=>{const i=idx1D(gi,m)/L*12;
+      const v=(Math.sin(i+t*0.0015*sp)+Math.sin(i*0.7-t*0.001*sp)+2)/4;return mix(c[0],c[1],v)}},
+    'twinklefox':(it,t,c)=>{const sp=(it.sx??128)/128,dens=(it.ix??128)/255;return(gi,i)=>{
+      const r=rnd(i+1),per=1800/(0.5+sp)*(0.7+r*0.8),ph=((t/per)+r*7)%1;if(rnd(i*3.1+Math.floor((t/per)+r*7))>dens*1.4+0.2)return[0,0,0];
+      const b=ph<0.5?ph*2:2-ph*2;return sc(c[Math.floor(r*3)%c.length],b*b)}},
+    'twinkle':(it,t,c)=>sims.twinklefox(it,t,c),
+    'fairy':(it,t,c)=>{const sp=(it.sx??128)/128;return(gi,i)=>{const r=rnd(i+5),base=c[i%c.length];
+      const fl=Math.sin(t*0.003*sp*(0.6+r)+r*40);const k=fl>0.93?1:0.35+0.25*Math.sin(t*0.001+r*9);return sc(base,k)}},
+    'fairytwinkle':(it,t,c)=>sims.fairy(it,t,c),
+    'sparkle':(it,t,c)=>{const bg=c[1]||[0,0,0],fg=c[0];const f=Math.floor(t/40);return(gi,i)=>{
+      const on=rnd(i*7.7+f)>1-0.004*(1+(it.ix??128)/32)*(1+(it.sx??128)/128);return on?fg:sc(bg,0.6)}},
+    'sparkle dark':(it,t,c)=>{const f=Math.floor(t/40);return(gi,i)=>rnd(i*7.7+f)>0.985?[255,255,255]:c[0]},
+    'solid':(it,t,c)=>()=>c[0],
+    'breathe':(it,t,c)=>{const k=0.25+0.75*(0.5+0.5*Math.sin(t*0.002*((it.sx??128)/128)));return()=>sc(c[0],k)},
+    'ps fireworks':(it,t,c)=>{ // rockets rise and burst, drawn in real millimetres so bursts stay round
+      const P=[];const per=1400;
+      for(let k=Math.floor(t/per)-3;k<=Math.floor(t/per);k++){const r1=rnd(k*1.7),r2=rnd(k*3.3),r3=rnd(k*5.1);
+        const x0=-350+700*r1,yb=500+900*r2,col=hsv(r3);const age=t-k*per;
+        if(age<500){P.push({x:x0,y:yb*(age/500),c:[255,200,120],r:22})}
+        else if(age<2600){const a=(age-500)/2100;for(let j=0;j<18;j++){const ang=j/18*Math.PI*2;const R=240*Math.sqrt(a);
+          P.push({x:x0+R*Math.cos(ang),y:yb+R*Math.sin(ang)-180*a*a,c:sc(col,Math.pow(1-a,0.7)),r:38})}}}
+      return(gi,i)=>{const [,x,y]=LAYOUT.cells[i];let out=[0,0,0];for(const p of P){const d=Math.hypot(x-p.x,y-p.y);if(d<p.r*1.6){const k=Math.max(0,1-d/(p.r*1.6));out=[Math.min(255,out[0]+p.c[0]*k),Math.min(255,out[1]+p.c[1]*k),Math.min(255,out[2]+p.c[2]*k)]}}return out}},
+    'fireworks':(it,t,c)=>sims['ps fireworks'](it,t,c)
+  };
+  return{has:n=>!!sims[String(n).toLowerCase()],frame:(it,t)=>{const name=String([].concat(it.fxn)[0]).toLowerCase();const key=sims[name]?name:String([].concat(it.fxn)[1]||'').toLowerCase();
+    const th=THEMES[it.t]||THEMES[0];const c=(it.col&&it.col.length?it.col:th.c).map(x=>x||[0,0,0]);const f=sims[key](it,t,c);return f}};
+})();
+function previewEffect(it){
+  const name=[].concat(it.fxn)[0];
+  if(!SIM.has(name)&&!SIM.has([].concat(it.fxn)[1]||'')){
+    openSheet(`<h3>${esc(it.n)}</h3><p class="muted">This effect is drawn by the controller itself, so it can't be previewed on the phone. Try it on the window for 10 seconds instead; it switches back by itself.</p>
+     <div class="act"><button id="pvTry">⏱ Try on the window for 10 s</button><button id="pvClose">Close</button></div>`,b=>{
+      b.querySelector('#pvClose').onclick=closeSheet;b.querySelector('#pvTry').onclick=()=>{closeSheet();tryLive(stateFor(it,'effects'),it.n)}});return}
+  openSheet(`<h3>${esc(it.n)}</h3><p class="muted" style="margin:-4px 0 10px">Preview on your phone (a close copy of the real effect). The lights aren't changed.</p>
+   <div style="display:flex;justify-content:center"><canvas id="pvCv" width="260" height="472" style="width:200px;height:363px;border-radius:14px;background:#05070e"></canvas></div>
+   <div class="act" style="margin-top:12px"><button id="pvTry">⏱ Try on the window for 10 s</button><button id="pvPlay">▶ Play it on the window</button><button id="pvClose">Close</button></div>`,b=>{
+    const cv=b.querySelector('#pvCv');const t0=performance.now();let raf;
+    const loop=()=>{if(!document.body.contains(cv))return;const f=SIM.frame(it,performance.now()-t0);drawWindow(cv,(gi,i)=>{const c=f(gi,i);return[GAMMA(c[0]|0),GAMMA(c[1]|0),GAMMA(c[2]|0)]});raf=setTimeout(loop,50)};loop();
+    const stop=()=>clearTimeout(raf);
+    b.querySelector('#pvClose').onclick=()=>{stop();closeSheet()};
+    b.querySelector('#pvPlay').onclick=()=>{stop();closeSheet();playEffect(it)};
+    b.querySelector('#pvTry').onclick=()=>{stop();closeSheet();tryLive(stateFor(it,'effects'),it.n)};
+  });
+}
+let TRY=null;
+async function tryLive(st,name){
+  const prev=JSON.parse(JSON.stringify(S||{}));const g=(prev.seg&&prev.seg[0])||{};
+  const restore=prev.pl>0?{ps:prev.pl}:{on:prev.on,bri:prev.bri,seg:[{id:0,frz:false,fx:g.fx,sx:g.sx,ix:g.ix,pal:g.pal,col:g.col,n:g.n||'',m12:g.m12??0,c1:g.c1,c2:g.c2,c3:g.c3}]};
+  clearTimeout(TRY);await send(st,'Trying '+name+' for 10 s…');
+  TRY=setTimeout(()=>send(restore,'Back to what was playing'),10000);
+}
+
+function isGifName(f){return /gif/i.test(f.type)||/\.gif$/i.test(f.name)}
+let out_info=null;
+async function importMedia(file){
+  const buf=await file.arrayBuffer(),hd=new Uint8Array(buf.slice(0,6));
+  const isGif=String.fromCharCode(...hd.slice(0,4))==='GIF8';
+  out_info={name:file.name,type:file.type,kb:Math.round(buf.byteLength/1024),gif:isGif};
+  let native=false;
+  const direct=src=>{const c=document.createElement('canvas');c.width=LAYOUT.w;c.height=LAYOUT.h;const g=c.getContext('2d');g.drawImage(src,0,0);const d=g.getImageData(0,0,LAYOUT.w,LAYOUT.h).data;
+    return LAYOUT.cells.map(([gi])=>{const p=gi*4;return[d[p],d[p+1],d[p+2]]})};
+  const sample0=src=>{const c=document.createElement('canvas');c.width=90;c.height=175;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,90,175);
+    const sw=src.displayWidth||src.videoWidth||src.width,sh=src.displayHeight||src.videoHeight||src.height;const sc=(opts.fit==='cover'?Math.max:Math.min)(90/sw,175/sh);
+    g.drawImage(src,(90-sw*sc)/2,(175-sh*sc)/2,sw*sc,sh*sc);const d=g.getImageData(0,0,90,175).data;
+    return LAYOUT.cells.map(([,x,y])=>{const X=Math.min(89,Math.max(0,Math.round((x+450)/10))),Y=Math.min(174,Math.max(0,Math.round(175-(y+10)/10)));const p=(Y*90+X)*4;return[d[p],d[p+1],d[p+2]]})};
+  const sample=src=>{const sw=src.displayWidth||src.videoWidth||src.width,sh=src.displayHeight||src.videoHeight||src.height;
+    if(sw===LAYOUT.w&&sh===LAYOUT.h){native=true;return direct(src)}return sample0(src)};
+  const out=[];
+  if(file.type.startsWith('video/')){
+    const v=document.createElement('video');v.muted=true;v.playsInline=true;v.src=URL.createObjectURL(file);await v.play().catch(()=>{});await sleep(150);
+    for(let k=0;k<NF&&!v.ended;k++){out.push(sample(v));await sleep(FRAME_MS)}v.pause();
+  }else if(isGif){
+    decodeGIF(buf).slice(0,120).forEach(c=>out.push(sample(c)));
+  }else{const img=new Image();img.src=URL.createObjectURL(new Blob([buf],{type:isGif?'image/gif':file.type}));await img.decode();out.push(sample(img))}
+  if(isGif&&native&&out.length>1)out.raw=buf;  // already made for this window: upload it untouched
+  return out;
+}
+
+function renderFrames(){
+  const o=Object.assign({},opts);if(tpl.prep)tpl.prep(o);
+  const out=[];const n=tpl.id==='photo'?(media?media.length:1):NF;
+  for(let f=0;f<n;f++){const t=f/n;out.push(LAYOUT.cells.map(([,x,y],i)=>tpl.px(x,y,t,o,i,media&&media[f]).map(v=>Math.max(0,Math.min(255,Math.round(v))))))}
+  return out;
+}
+function buildOpts(){
+  const box=$('opts');box.innerHTML='';
+  if(tpl.id==='photo'){const d=document.createElement('div');d.className='opt';d.innerHTML=`<button class="btn ghost" id="pick" style="width:100%">Choose a file</button><p class="muted" style="margin:8px 0 0">Bold, simple pictures work best: the window is only 20 lights wide. Videos use the first ~7 seconds. Tip: select several GIFs at once to add them all in one go.</p><p id="mediaInfo" style="margin:8px 0 0;color:var(--accent,#f4b942);font-weight:600"></p>`;box.appendChild(d);d.querySelector('#pick').onclick=()=>$('filePick').click()}
+  for(const k of Object.keys(tpl.opts)){
+    const v=opts[k];const d=document.createElement('div');d.className='opt';
+    if(k==='text'){d.innerHTML=`<label>${LABELS[k]}</label><textarea id="o-${k}" rows="2" style="width:100%;background:var(--card2);border:1.5px solid var(--line);color:var(--text);border-radius:12px;padding:10px;font:inherit;font-size:15px;resize:none">${esc(v)}</textarea>`;d.querySelector('textarea').oninput=e=>{opts[k]=e.target.value;refresh()}}
+    else if(typeof v==='boolean'){d.innerHTML=`<label style="display:flex;align-items:center;gap:10px;color:var(--text);font-size:14px;margin:0"><input type="checkbox" ${v?'checked':''} style="width:20px;height:20px;accent-color:var(--gold)">${LABELS[k]}</label>`;d.querySelector('input').onchange=e=>{opts[k]=e.target.checked;refresh()}}
+    else if(typeof v==='number'){d.innerHTML=`<label>${LABELS[k]}</label><input type="range" min="5" max="100" value="${v}">`;const r=d.querySelector('input');paint(r);r.oninput=()=>paint(r);r.onchange=()=>{opts[k]=+r.value;refresh()}}
+    else if(k==='fit'){d.innerHTML=`<label>${LABELS[k]}</label><div class="seg"><button data-v="cover" class="${v==='cover'?'on':''}">Fill window</button><button data-v="contain" class="${v==='contain'?'on':''}">Whole picture</button></div>`;d.querySelectorAll('button').forEach(b=>b.onclick=async()=>{opts.fit=b.dataset.v;d.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(media&&media._file){media=await importMedia(media._file);media._file=lastFile}refresh()})}
+    else continue;
+    box.appendChild(d);
+  }
+  const colKeys=Object.keys(tpl.opts).filter(k=>/^(bg|fg|fg2|bow)$/.test(k));
+  if(colKeys.length){const d=document.createElement('div');d.className='opt';d.innerHTML=`<label>Colours</label><div class="cols">${colKeys.map(k=>`<input type="color" title="${LABELS[k]}" data-k="${k}" value="${opts[k]}">`).join('')}</div>`;d.querySelectorAll('input').forEach(c=>c.oninput=()=>{opts[c.dataset.k]=c.value;refresh()});box.insertBefore(d,box.firstChild)}
+}
+let lastFile=null;
+async function bulkAdd(files){
+  let ok=0,skip=[];const pg=$('prog');pg.style.display='block';
+  for(let i=0;i<files.length;i++){const f=files[i];pg.firstChild.style.width=Math.round(i/files.length*100)+'%';toast('Adding '+(i+1)+' of '+files.length+'…');
+    try{const buf=await f.arrayBuffer(),b=new Uint8Array(buf);
+      const gif=b[0]===71&&b[1]===73&&b[2]===70,w=b[6]|b[7]<<8,h=b[8]|b[9]<<8;
+      if(!gif||w!==LAYOUT.w||h!==LAYOUT.h){skip.push(f.name);continue}
+      const base=f.name.replace(/\.[^.]+$/,''),file=base.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,24)+'.gif';
+      const name=base.replace(/[_-]+/g,' ').replace(/^\w/,c=>c.toUpperCase()).slice(0,30);
+      await upload(file,new Blob([buf],{type:'image/gif'}));
+      const ex=CFG.scenes.find(s=>s.f===file);if(ex){ex.ts=Date.now()}else CFG.scenes.push({f:file,n:name,ts:Date.now()});ok++}
+    catch(err){skip.push(f.name)}}
+  await saveCfg();buildPlay();pg.firstChild.style.width='100%';setTimeout(()=>pg.style.display='none',600);
+  toast(ok+' added'+(skip.length?', '+skip.length+' skipped (not 22×32 GIFs)':''));if(ok)go('play');
+}
+$('filePick').onchange=async e=>{if(e.target.files.length>1){const fs=[...e.target.files];e.target.value='';return bulkAdd(fs)}const f=e.target.files[0];if(!f)return;toast('Reading…');try{lastFile=f;media=await importMedia(f);media._file=f;const inf=$('mediaInfo');if(inf)inf.textContent=(out_info.gif?'GIF':'Not a GIF ('+(out_info.type||'unknown')+')')+' · '+media.length+' frame'+(media.length>1?'s':'')+(media.raw?' · made for your window':'')+(isGifName(f)&&!out_info.gif?' · your phone sent a still copy, pick it from Files instead':'');if(!$('aname').value)$('aname').value=f.name.replace(/\.[^.]+$/,'').slice(0,24);refresh();toast(media.length>1?media.length+' frames ready':'Picture ready')}catch(err){toast('Couldn’t read that file')}e.target.value=''};
+function chooseTpl(t){tpl=t;opts=JSON.parse(JSON.stringify(t.opts));media=null;document.querySelectorAll('#tpls button').forEach(b=>b.classList.toggle('active',b.dataset.t===t.id));$('aname').value=t.id==='photo'?'':t.name;buildOpts();refresh()}
+function buildTpls(){const box=$('tpls');box.innerHTML='';TEMPLATES.forEach(t=>{const b=document.createElement('button');b.dataset.t=t.id;b.innerHTML=`<b>${t.ic}</b>${t.name}`;b.onclick=()=>chooseTpl(t);box.appendChild(b)})}
+function refresh(){frames=renderFrames()}
+
+/* preview canvas: draws the window and each LED as a dot */
+let pvTimer=null,pvF=0;
+function drawPreview(){
+  const c=$('pv'),g=c.getContext('2d');const W=c.width,H=c.height,S=W/1000,ox=W/2,oy=H-14;
+  g.fillStyle='#05070e';g.fillRect(0,0,W,H);
+  g.strokeStyle='#29345c';g.lineWidth=2;g.strokeRect(ox-450*S,oy-1140*S,900*S,1150*S);
+  g.beginPath();const a=Math.acos(450/540);g.moveTo(ox-450*S,oy-1190*S);g.arc(ox,oy-1190*S,540*S,Math.PI+a,2*Math.PI-a);g.lineTo(ox+450*S,oy-1190*S);g.closePath();g.stroke();
+  const fr=frames&&frames[pvF%frames.length];
+  LAYOUT.cells.forEach(([,x,y],i)=>{const col=fr?fr[i]:[0,0,0];const X=ox+x*S,Y=oy-y*S;const lit=col[0]+col[1]+col[2]>24;
+    g.beginPath();g.arc(X,Y,lit?5.2:2,0,TWO);g.fillStyle=lit?`rgb(${col})`:'#1e2440';g.fill()});
+  pvF++;
+}
+function startPreview(){if(!frames)chooseTpl(tpl);stopPreview();pvTimer=setInterval(drawPreview,FRAME_MS)}
+function stopPreview(){clearInterval(pvTimer)}
+
+/* GIF encoder (GIF89a, looping) */
+function encodeGIF(fr,W,H,delayCs){
+  let lv=[32,16,8,6],pal,qf;
+  const all=fr;
+  for(const L of lv){const q=v=>Math.round(Math.round(v*(L-1)/255)*255/(L-1));const set=new Map();set.set('0,0,0',0);
+    for(const f of all)for(let i=0;i<f.length;i+=3){const k=q(f[i])+','+q(f[i+1])+','+q(f[i+2]);if(!set.has(k))set.set(k,set.size)}
+    if(set.size<=256){pal=set;qf=q;break}}
+  const bits=Math.max(1,Math.ceil(Math.log2(pal.size)));const psz=1<<bits;
+  const out=[];const w16=v=>out.push(v&255,v>>8&255);const str=s=>{for(const ch of s)out.push(ch.charCodeAt(0))};
+  str('GIF89a');w16(W);w16(H);out.push(0x80|((bits-1)<<4)|(bits-1),0,0);
+  const pa=new Array(psz*3).fill(0);for(const[k,i]of pal){const c=k.split(',');pa[i*3]=+c[0];pa[i*3+1]=+c[1];pa[i*3+2]=+c[2]}out.push(...pa);
+  out.push(0x21,0xFF,0x0B);str('NETSCAPE2.0');out.push(3,1,0,0,0);
+  const mcs=Math.max(2,bits);
+  for(const f of all){
+    out.push(0x21,0xF9,4,0x04);w16(delayCs);out.push(0,0);
+    out.push(0x2C);w16(0);w16(0);w16(W);w16(H);out.push(0);
+    const idx=new Uint8Array(W*H);for(let p=0;p<W*H;p++)idx[p]=pal.get(qf(f[p*3])+','+qf(f[p*3+1])+','+qf(f[p*3+2]));
+    out.push(mcs);
+    const clear=1<<mcs,eoi=clear+1;let size=mcs+1,next=eoi+1,dict=new Map(),buf=0,nb=0;const bytes=[];
+    const emit=c=>{buf|=c<<nb;nb+=size;while(nb>=8){bytes.push(buf&255);buf>>>=8;nb-=8}};
+    emit(clear);let prefix=idx[0];
+    for(let p=1;p<idx.length;p++){const k=idx[p],key=prefix<<8|k;const v=dict.get(key);
+      if(v!==undefined){prefix=v}else{emit(prefix);
+        if(next===4096){emit(clear);dict=new Map();size=mcs+1;next=eoi+1}
+        else{if(next>=(1<<size))size++;dict.set(key,next++)}
+        prefix=k}}
+    emit(prefix);emit(eoi);if(nb>0)bytes.push(buf&255);
+    for(let i=0;i<bytes.length;i+=255){const ch=bytes.slice(i,i+255);out.push(ch.length,...ch)}out.push(0);
+  }
+  out.push(0x3B);return new Uint8Array(out);
+}
+function framesToGrid(fr){const W=LAYOUT.w,H=LAYOUT.h;return fr.map(f=>{const a=new Uint8Array(W*H*3);LAYOUT.cells.forEach(([c],i)=>{a[c*3]=f[i][0];a[c*3+1]=f[i][1];a[c*3+2]=f[i][2]});return a})}
+$('addAnim').onclick=async()=>{
+  if(tpl.id==='photo'&&!media)return toast('Choose a photo, GIF or video first');
+  const name=($('aname').value.trim()||tpl.name).slice(0,30);
+  const file=name.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,24)+'.gif';
+  const btn=$('addAnim'),pg=$('prog');btn.disabled=true;pg.style.display='block';pg.firstChild.style.width='30%';
+  try{
+    const gif=(tpl.id==='photo'&&media&&media.raw)?new Uint8Array(media.raw):encodeGIF(framesToGrid(frames),LAYOUT.w,LAYOUT.h,Math.round((tpl.id==='photo'&&frames.length===1?1000:FRAME_MS)/10));
+    pg.firstChild.style.width='60%';
+    await upload(file,new Blob([gif],{type:'image/gif'}));
+    pg.firstChild.style.width='90%';
+    const ex=CFG.scenes.find(s=>s.f===file);const ts=Date.now();
+    if(ex){ex.n=name;ex.ts=ts}else CFG.scenes.unshift({f:file,n:name,ts});
+    await saveCfg();buildPlay();pg.firstChild.style.width='100%';
+    if(imageFx>=0){await send({on:true,seg:[{id:0,fx:imageFx,n:'',sx:128}]});await sleep(150);await send({seg:[{id:0,n:file}]},'“'+name+'” added and playing')}else toast('Saved. Update WLED to play animations');
+    setTimeout(()=>go('play'),700);
+  }catch(e){toast('Upload failed: is there room on the controller?')}
+  btn.disabled=false;setTimeout(()=>{pg.style.display='none';pg.firstChild.style.width='0'},900);
+};
+
+/* ---------- boot ---------- */
+async function load(){
+  try{
+    const j=await api('/json');S=j.state;INFO=j.info;EFF=j.effects||[];imageFx=fxIdx('Image');
+    try{let r=await fetch(base+'/window_lights.json',{cache:'no-store'});if(!r.ok)r=await fetch(base+'/lights_cfg.json',{cache:'no-store'});CFG=r.ok?await r.json():null}catch(e){CFG=null}
+    if(!CFG||!CFG.scenes){CFG=JSON.parse(localStorage.getItem('wl_cfg')||'null')||JSON.parse(JSON.stringify(DEFAULT_CFG))}
+    try{const fd=await api('/json/fxdata');FX2D=new Set(fd.map((d,i)=>[d,i]).filter(([d])=>/2/.test((String(d).split(';')[3]||''))).map(([,i])=>i))}catch(e){}
+    if(migrate())saveCfg();
+    buildPlay();buildSettings();render();loadPresets();
+  }catch(e){
+    CFG=CFG||JSON.parse(localStorage.getItem('wl_cfg')||'null')||JSON.parse(JSON.stringify(DEFAULT_CFG));setOK(false);
+    if(!onDevice){$('fwnote').style.display='block';$('fwnote').innerHTML='Can’t reach the lights from here. Open this app from the controller (http://192.168.2.79/lights.htm) on your home Wi-Fi.'}
+  }
+  if(!onDevice){$('fullLink').href=base+'/'}
+}
+/* ---------- clock fix + self-update ---------- */
+const APP_VER=__VER__;
+const UPD_URL='https://raw.githubusercontent.com/claudeWasHere/window-lights/main/';
+async function fixClock(){
+  try{
+    const i=await api('/json/info');if(parseInt(i.time)>2020)return;
+    await api('/json/state',{time:Math.floor(Date.now()/1000)}); // phone time as backup
+    const c=await (await fetch(base+'/json/cfg',{cache:'no-store'})).json();const n=(c.if&&c.if.ntp)||{};
+    if(!(n.en&&n.host==='au.pool.ntp.org'&&n.tz===11))await api('/json/cfg',{if:{ntp:{en:true,host:'au.pool.ntp.org',tz:11}}});
+  }catch(e){}
+}
+async function checkUpdate(manual){
+  if(!onDevice){if(manual)toast('Updates only work when the app is opened from the controller');return}
+  let vj=null;
+  try{
+    vj=await (await fetch(UPD_URL+'version.json?t='+Date.now(),{cache:'no-store'})).json();
+    if(!(vj.v>APP_VER)){if(manual)toast('Up to date (v'+APP_VER+')');return}
+    if(!manual&&localStorage.getItem('wl_upd_try')==vj.v)return; // already tried this one
+    localStorage.setItem('wl_upd_try',vj.v);
+    toast('Updating to v'+vj.v+'…');
+    const got=[];
+    for(const [name,path] of Object.entries(vj.files)){
+      if(!/^[a-z0-9_]+\.(htm|gif)$/.test(name))throw new Error('bad name '+name);
+      const r=await fetch(UPD_URL+path+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(path);
+      const b=await r.blob();
+      if(/\.htm$/.test(name)){const t=await b.text();if(t.length<2000||t.indexOf('</html>')<0)throw new Error('incomplete '+name);
+        if(name==='lights.htm'&&t.indexOf('const APP_VER='+vj.v+';')<0)throw new Error('version mismatch')}
+      got.push([name,b]);
+    }
+    got.sort((a,b)=>(a[0]==='lights.htm')-(b[0]==='lights.htm')); // lights.htm last
+    for(const [name,b] of got)await upload(name,b);
+    location.replace(location.pathname+'?v='+vj.v);
+  }catch(e){if(manual||vj)toast('Update failed – still on v'+APP_VER)}
+}
+$('updVer').textContent='Version '+APP_VER;
+$('updGo').onclick=()=>checkUpdate(true);
+buildTpls();CFG=JSON.parse(JSON.stringify(DEFAULT_CFG));chooseTpl(TEMPLATES[0]);load().then(()=>{if(INFO&&INFO.ver){fixClock();checkUpdate(false)}});
+setInterval(()=>{if(!document.hidden)api('/json/state').then(s=>{S=s;render()}).catch(()=>setOK(false))},5000);
+setInterval(()=>{if(!document.hidden)api('/json/info').then(i=>{INFO=i;if(CFG)buildSettings()}).catch(()=>{})},20000);
+</script>
+</body>
+</html>
