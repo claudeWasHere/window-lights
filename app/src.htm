@@ -279,7 +279,7 @@ function migrate(){ // fix lists saved by the first version
 let FX2D=new Set();
 
 /* ---------- helpers ---------- */
-function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),1900)}
+function toast(t,ms){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),ms||1900)}
 function pct(v){return Math.round(v/255*100)+'%'}
 function paint(r){r.style.setProperty('--p',(r.value-r.min)/(r.max-r.min)*100+'%')}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -990,7 +990,8 @@ async function load(){
   if(!onDevice){$('fullLink').href=base+'/'}
 }
 /* ---------- clock fix + self-update ---------- */
-const APP_VER=__VER__;
+const APP_VER=__VER__; // must stay in this exact form: older app versions check for it
+const APP_VERSTR='__VERSTR__';
 const UPD_REPO='claudeWasHere/window-lights';
 // Ask the GitHub API for the newest commit (fresh within seconds), then read files at that exact
 // commit so the raw CDN's ~5 min cache on 'main' never serves stale files. Falls back to 'main'.
@@ -1012,10 +1013,10 @@ async function checkUpdate(manual){
   try{
     const UPD_URL=await updBase();
     vj=await (await fetch(UPD_URL+'version.json?t='+Date.now(),{cache:'no-store'})).json();
-    if(!(vj.v>APP_VER)){if(manual)toast('Up to date (v'+APP_VER+')');return}
+    if(!(vj.v>APP_VER)){if(manual)toast('Up to date ('+APP_VERSTR+')');return}
     if(!manual&&localStorage.getItem('wl_upd_try')==vj.v)return; // already tried this one
     localStorage.setItem('wl_upd_try',vj.v);
-    toast('Updating to v'+vj.v+'…');
+    toast('Updating to '+(vj.ver||vj.v)+'…');
     const got=[];
     for(const [name,path] of Object.entries(vj.files)){
       if(!/^[a-z0-9_]+\.(htm|gif)$/.test(name))throw new Error('bad name '+name);
@@ -1027,10 +1028,12 @@ async function checkUpdate(manual){
     }
     got.sort((a,b)=>(a[0]==='lights.htm')-(b[0]==='lights.htm')); // lights.htm last
     for(const [name,b] of got)await upload(name,b);
+    localStorage.setItem('wl_upd_note',JSON.stringify([vj.ver||vj.v,vj.notes||'']));
     location.replace(location.pathname+'?v='+vj.v);
-  }catch(e){if(manual||vj)toast('Update failed – still on v'+APP_VER)}
+  }catch(e){if(manual||vj)toast('Update failed – still on '+APP_VERSTR)}
 }
-$('updVer').textContent='Version '+APP_VER;
+$('updVer').textContent='Version '+APP_VERSTR;
+try{const n=JSON.parse(localStorage.getItem('wl_upd_note')||'null');if(n){localStorage.removeItem('wl_upd_note');setTimeout(()=>toast('Updated to '+n[0]+(n[1]?' – '+n[1]:''),6000),800)}}catch(e){}
 $('updGo').onclick=()=>checkUpdate(true);
 buildTpls();CFG=JSON.parse(JSON.stringify(DEFAULT_CFG));chooseTpl(TEMPLATES[0]);load().then(()=>{if(INFO&&INFO.ver){fixClock();checkUpdate(false)}});
 setInterval(()=>{if(!document.hidden)api('/json/state').then(s=>{S=s;render()}).catch(()=>setOK(false))},5000);

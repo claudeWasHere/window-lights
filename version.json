@@ -1,7 +1,9 @@
 {
- "v": 4,
+ "v": 5,
  "files": {
   "lights.htm": "app/lights.htm",
   "live.htm": "app/live.htm"
- }
+ },
+ "ver": "2026.12.20.4",
+ "notes": "Version numbers now show the release date; update notes appear after updating"
 }
