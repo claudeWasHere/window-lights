@@ -232,6 +232,7 @@ a{color:var(--gold)}
   <div class="card">
     <div class="row"><span class="lab" id="updVer">Version</span><button class="btn" id="updGo">Check for updates</button></div>
     <div class="muted" id="fsTxt" style="margin-top:10px;font-size:13.5px"></div><div class="fsbar" id="fsBar" style="margin-bottom:0"><i></i></div>
+    <button class="btn ghost full" id="wipeGif" style="margin-top:10px">Delete all animations from the controller</button>
     <p class="muted" style="margin:6px 2px 0">Updates install automatically when you open the app on home Wi-Fi.</p>
   </div>
   <div class="card" id="ipCard" style="margin-top:12px;display:none">
@@ -998,8 +999,8 @@ async function load(){
   if(!onDevice){$('fullLink').href=base+'/'}
 }
 /* ---------- clock fix + self-update ---------- */
-const APP_VER=8; // must stay in this exact form: older app versions check for it
-const APP_VERSTR='2026.12.20.7';
+const APP_VER=9; // must stay in this exact form: older app versions check for it
+const APP_VERSTR='2026.12.20.8';
 const UPD_REPO='claudeWasHere/window-lights';
 // Ask the GitHub API for the newest commit (fresh within seconds), then read files at that exact
 // commit so the raw CDN's ~5 min cache on 'main' never serves stale files. Falls back to 'main'.
@@ -1055,9 +1056,9 @@ const inUse=(f,pt)=>pt.indexOf('"'+f+'"')>=0; // used by a saved show, playlist 
 async function fileSize(f){const l=LIB&&LIB.items.find(x=>x.f===f);if(l)return l.s;try{const r=await fetch(base+'/'+encodeURI(f),{cache:'no-store'});return r.ok?(await r.blob()).size:0}catch(e){return 0}}
 async function delFile(f){ // WLED versions differ in how /edit deletes, so try the known forms, then check
   const path='/'+f,tries=[
+    ()=>fetch(base+'/edit?func=delete&path='+encodeURIComponent(path)),
     ()=>{const fd=new FormData();fd.append('path',path);return fetch(base+'/edit',{method:'DELETE',body:fd})},
-    ()=>fetch(base+'/edit?path='+encodeURIComponent(path),{method:'DELETE'}),
-    ()=>fetch(base+'/edit?func=delete&path='+encodeURIComponent(path))];
+    ()=>fetch(base+'/edit?path='+encodeURIComponent(path),{method:'DELETE'})];
   const gone=async()=>{try{const r=await fetch(base+path,{cache:'no-store'});return !r.ok||(await r.blob()).size===0}catch(e){return false}};
   for(const t of tries){try{await t()}catch(e){}if(await gone())return true}
   try{await upload(f,new Blob([]));return await gone()}catch(e){return false} // last resort: empty the file
@@ -1103,6 +1104,19 @@ async function addFromLib(item){
   }catch(e){toast('Couldn’t add '+item.n)}
 }
 $('libGo').onclick=openLibrary;
+async function listFiles(){const r=await fetch(base+'/edit?func=list&path=/',{cache:'no-store'});if(!r.ok)throw 0;
+  return (await r.json()).filter(x=>x.type==='file').map(x=>({f:String(x.name).replace(/^\//,''),s:+x.size||0}))}
+$('wipeGif').onclick=async()=>{
+  let gifs;try{gifs=(await listFiles()).filter(x=>/\.gif$/i.test(x.f))}catch(e){return toast('Couldn’t list the controller’s files')}
+  if(!gifs.length)return toast('No animations on the controller');
+  const lib=new Set(((LIB||await loadLib().catch(()=>null))||{items:[]}).items.map(x=>x.f));
+  const own=gifs.filter(x=>!lib.has(x.f)).map(x=>x.f);
+  if(!confirm('Delete all '+gifs.length+' animations ('+Math.round(gifs.reduce((a,x)=>a+x.s,0)/1024)+' KB) from the controller?\n\n'
+    +(own.length?'Not in the Library, so gone for good: '+own.join(', ')+'\n\n':'')
+    +'Saved shows and the schedule that use them will show nothing until you add animations back. This can’t be undone.'))return;
+  let n=0;for(const x of gifs){toast('Deleting '+(++n)+' of '+gifs.length+'…',4000);await delFile(x.f)}
+  CFG.scenes=[];await saveCfg();buildPlay();render();refreshFs();toast('Deleted '+gifs.length+' animations',4000);
+};
 $('updVer').textContent='Version '+APP_VERSTR;
 try{const n=JSON.parse(localStorage.getItem('wl_upd_note')||'null');if(n){localStorage.removeItem('wl_upd_note');setTimeout(()=>toast('Updated to '+n[0]+(n[1]?' – '+n[1]:''),6000),800)}}catch(e){}
 $('updGo').onclick=()=>checkUpdate(true);
