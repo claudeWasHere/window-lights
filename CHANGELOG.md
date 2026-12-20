@@ -1,5 +1,7 @@
 # Changelog
 
+- **2026.12.20.14** – Show: set the order with ▲▼, separate Save show and Start show; schedule rebuilt so it always matches the saved show
+
 - **2026.12.20.13** – Animation list now always matches the files on the controller
 
 - **2026.12.20.12** – Fixed animations sometimes being timed too short in the show (e.g. Twinkling tree at 2 s)

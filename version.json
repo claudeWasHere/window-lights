@@ -1,9 +1,9 @@
 {
- "v": 14,
+ "v": 15,
  "files": {
   "lights.htm": "app/lights.htm",
   "live.htm": "app/live.htm"
  },
- "ver": "2026.12.20.13",
- "notes": "Animation list now always matches the files on the controller"
+ "ver": "2026.12.20.14",
+ "notes": "Show: set the order with \u25b2\u25bc, separate Save show and Start show; schedule rebuilt so it always matches the saved show"
 }
