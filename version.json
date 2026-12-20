@@ -1,9 +1,9 @@
 {
- "v": 13,
+ "v": 14,
  "files": {
   "lights.htm": "app/lights.htm",
   "live.htm": "app/live.htm"
  },
- "ver": "2026.12.20.12",
- "notes": "Fixed animations sometimes being timed too short in the show (e.g. Twinkling tree at 2 s)"
+ "ver": "2026.12.20.13",
+ "notes": "Animation list now always matches the files on the controller"
 }

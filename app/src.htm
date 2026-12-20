@@ -1146,6 +1146,17 @@ async function addFromLib(item){
   }catch(e){toast(e&&e.message==='partial'?'Couldn’t save '+item.n+' completely – probably out of space':'Couldn’t add '+item.n,6000)}
 }
 $('libGo').onclick=openLibrary;
+// The controller's files are the truth: list every GIF on it, add missing ones, drop entries whose file is gone.
+async function syncScenes(){
+  let files;try{files=await listFiles()}catch(e){return}
+  const gifs=files.filter(x=>/\.gif$/i.test(x.f)&&x.s>0).map(x=>x.f);if(!files.length)return;
+  let lib=null;try{lib=LIB||await loadLib()}catch(e){}
+  const nameOf=f=>{const l=lib&&lib.items.find(x=>x.f===f);return l?l.n:f.replace(/\.gif$/i,'').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase())};
+  const before=JSON.stringify(CFG.scenes);
+  CFG.scenes=CFG.scenes.filter(x=>gifs.includes(x.f));
+  gifs.forEach(f=>{if(!CFG.scenes.some(x=>x.f===f))CFG.scenes.push({f,n:nameOf(f),ts:Date.now()})});
+  if(JSON.stringify(CFG.scenes)!==before){await saveCfg();buildPlay();render()}
+}
 async function listFiles(){const r=await fetch(base+'/edit?func=list&path=/',{cache:'no-store'});if(!r.ok)throw 0;
   return (await r.json()).filter(x=>x.type==='file').map(x=>({f:String(x.name).replace(/^\//,''),s:+x.size||0}))}
 $('wipeGif').onclick=async()=>{
@@ -1162,7 +1173,7 @@ $('wipeGif').onclick=async()=>{
 $('updVer').textContent='Version '+APP_VERSTR;
 try{const n=JSON.parse(localStorage.getItem('wl_upd_note')||'null');if(n){localStorage.removeItem('wl_upd_note');setTimeout(()=>toast('Updated to '+n[0]+(n[1]?' – '+n[1]:''),6000),800)}}catch(e){}
 $('updGo').onclick=()=>checkUpdate(true);
-buildTpls();CFG=JSON.parse(JSON.stringify(DEFAULT_CFG));chooseTpl(TEMPLATES[0]);load().then(()=>{if(INFO&&INFO.ver){fixClock();checkUpdate(false);refreshFs()}});
+buildTpls();CFG=JSON.parse(JSON.stringify(DEFAULT_CFG));chooseTpl(TEMPLATES[0]);load().then(async()=>{if(INFO&&INFO.ver){await syncScenes();fixClock();checkUpdate(false);refreshFs()}});
 setInterval(()=>{if(!document.hidden)api('/json/state').then(s=>{S=s;render()}).catch(()=>setOK(false))},5000);
 setInterval(()=>{if(!document.hidden)api('/json/info').then(i=>{INFO=i;if(CFG)buildSettings()}).catch(()=>{})},20000);
 </script>
