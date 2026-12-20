@@ -1,9 +1,9 @@
 {
- "v": 10,
+ "v": 11,
  "files": {
   "lights.htm": "app/lights.htm",
   "live.htm": "app/live.htm"
  },
- "ver": "2026.12.20.9",
- "notes": "Previews now show the window's real shape: all glazing bars as gaps, with the thicker top bar"
+ "ver": "2026.12.20.10",
+ "notes": "Fixed animation lengths (Aurora showed 9 minutes instead of 10 seconds)"
 }

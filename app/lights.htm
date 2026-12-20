@@ -324,7 +324,14 @@ const TB=(()=>{const cw=33.33,ch=42.86,S=0.2,pad=4;let x0=1e9,x1=-1e9,y0=1e9,y1=
   const W=Math.ceil((x1-x0)*S)+pad*2,H=Math.ceil((y1-y0)*S)+pad*2;
   const rects=LAYOUT.cells.map(([gi,x,y])=>{const L=Math.floor((x-cw/2-x0)*S)+pad,R=Math.ceil((x+cw/2-x0)*S)+pad,T=Math.floor((y1-y-ch/2)*S)+pad,B=Math.ceil((y1-y+ch/2)*S)+pad;return[gi,L,T,R-L,B-T]});
   return{W,H,rects}})();
-function gifDelays(b){const d=[];for(let i=0;i<b.length-5;i++){if(b[i]===0x21&&b[i+1]===0xF9&&b[i+2]===4){let v=(b[i+4]|b[i+5]<<8)*10;if(v<20)v=100;d.push(v);i+=7}}return d.length?d:[100]}
+function gifDelays(b){ // walk the GIF's blocks properly (a byte search can hit image data by chance)
+  const d=[];try{if(b[0]!==71||b[1]!==73||b[2]!==70)return[100];let p=13;if(b[10]&0x80)p+=3*(2<<(b[10]&7));let pend=100;
+    const skip=()=>{while(p<b.length&&b[p]){p+=b[p]+1}p++};
+    while(p<b.length){const t=b[p++];
+      if(t===0x21){const lab=b[p++];if(lab===0xF9&&b[p]===4){let v=(b[p+2]|b[p+3]<<8)*10;pend=v<20?100:v}skip()}
+      else if(t===0x2C){const f=b[p+8];p+=9;if(f&0x80)p+=3*(2<<(f&7));p++;skip();d.push(pend);pend=100}
+      else break}
+  }catch(e){}return d.length?d:[100]}
 const TILES=new Set();let tileRAF=0;
 const tileIO='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{e.target._vis=e.isIntersecting})):null;
 function drawTile(T){const g=T.g,f=T.f[T.k];g.fillStyle='#000';g.fillRect(0,0,TB.W,TB.H);
@@ -444,7 +451,7 @@ async function gifLength(f){ // total play time of one loop of a GIF, in ms (rea
   if(GIFLEN[f])return GIFLEN[f];
   for(let attempt=0;attempt<3;attempt++){
   try{const r=await fetch(base+'/'+f,{cache:'no-store'});if(!r.ok)throw 0;const b=new Uint8Array(await r.arrayBuffer());
-    let ms=0,frames=0;for(let i=0;i<b.length-5;i++){if(b[i]===0x21&&b[i+1]===0xF9&&b[i+2]===4){let d=(b[i+4]|b[i+5]<<8)*10;if(d<20)d=100;ms+=d;frames++;i+=7}}
+    const dl=gifDelays(b),frames=dl.length,ms=dl.reduce((x,y)=>x+y,0);
     if(!frames)throw 0;GIFLEN[f]=ms;return ms}catch(e){await sleep(600)}}
   return 0}
 document.querySelectorAll('#durSeg button').forEach(b=>b.onclick=()=>{showDur=+b.dataset.d;document.querySelectorAll('#durSeg button').forEach(x=>x.classList.toggle('on',x===b))});
@@ -1031,8 +1038,8 @@ async function load(){
   if(!onDevice){$('fullLink').href=base+'/'}
 }
 /* ---------- clock fix + self-update ---------- */
-const APP_VER=10; // must stay in this exact form: older app versions check for it
-const APP_VERSTR='2026.12.20.9';
+const APP_VER=11; // must stay in this exact form: older app versions check for it
+const APP_VERSTR='2026.12.20.10';
 const UPD_REPO='claudeWasHere/window-lights';
 // Ask the GitHub API for the newest commit (fresh within seconds), then read files at that exact
 // commit so the raw CDN's ~5 min cache on 'main' never serves stale files. Falls back to 'main'.
