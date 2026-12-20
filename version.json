@@ -1,9 +1,9 @@
 {
- "v": 11,
+ "v": 12,
  "files": {
   "lights.htm": "app/lights.htm",
   "live.htm": "app/live.htm"
  },
- "ver": "2026.12.20.10",
- "notes": "Fixed animation lengths (Aurora showed 9 minutes instead of 10 seconds)"
+ "ver": "2026.12.20.11",
+ "notes": "Animations are checked after copying to the controller, so a half-saved file can't sneak in"
 }

@@ -1038,8 +1038,8 @@ async function load(){
   if(!onDevice){$('fullLink').href=base+'/'}
 }
 /* ---------- clock fix + self-update ---------- */
-const APP_VER=11; // must stay in this exact form: older app versions check for it
-const APP_VERSTR='2026.12.20.10';
+const APP_VER=12; // must stay in this exact form: older app versions check for it
+const APP_VERSTR='2026.12.20.11';
 const UPD_REPO='claudeWasHere/window-lights';
 // Ask the GitHub API for the newest commit (fresh within seconds), then read files at that exact
 // commit so the raw CDN's ~5 min cache on 'main' never serves stale files. Falls back to 'main'.
@@ -1079,7 +1079,7 @@ async function checkUpdate(manual){
     try{const fs=(await api('/json/info')).fs;if(fs&&fs.t){let need=0;
       for(const [name,b] of got){let old=0;try{const h=await fetch(base+'/'+name,{cache:'no-store'});old=h.ok?(await h.blob()).size:0}catch(e){}need+=Math.max(0,b.size-old)}
       if((fs.t-fs.u)*1024<need+12*1024){toast('Update needs more space on the controller – delete some animations',6000);return}}}catch(e){}
-    for(const [name,b] of got)await upload(name,b);
+    for(const [name,b] of got){await upload(name,b);if(!await verifyFile(name,b.size))throw new Error('incomplete write '+name)}
     localStorage.setItem('wl_upd_note',JSON.stringify([vj.ver||vj.v,vj.notes||'']));
     location.replace(location.pathname+'?v='+vj.v);
   }catch(e){if(manual||vj)toast('Update failed – still on '+APP_VERSTR)}
@@ -1102,6 +1102,7 @@ async function delFile(f){ // WLED versions differ in how /edit deletes, so try 
   for(const t of tries){try{await t()}catch(e){}if(await gone())return true}
   try{await upload(f,new Blob([]));return await gone()}catch(e){return false} // last resort: empty the file
 }
+async function verifyFile(f,size){try{const r=await fetch(base+'/'+encodeURI(f)+'?chk='+Date.now(),{cache:'no-store'});return r.ok&&(await r.blob()).size===size}catch(e){return false}}
 async function removeScene(it){
   const pt=await presetText();
   if(inUse(it.f,pt)){if(!confirm('“'+it.n+'” is used in a saved show or the schedule, so its file has to stay on the controller. Remove it from this list anyway?'))return;}
@@ -1138,9 +1139,10 @@ async function addFromLib(item){
   try{toast('Adding '+item.n+'…',8000);
     const r=await fetch(LIBURL+encodeURI(item.f),{cache:'no-store'});if(!r.ok)throw 0;const blob=await r.blob();
     await upload(item.f,blob);
+    if(!await verifyFile(item.f,blob.size)){await delFile(item.f);throw new Error('partial')}
     CFG.scenes=CFG.scenes.filter(x=>x.f!==item.f);CFG.scenes.push({f:item.f,n:item.n,ts:Date.now()});
     await saveCfg();buildPlay();render();refreshFs();toast('Added '+item.n);
-  }catch(e){toast('Couldn’t add '+item.n)}
+  }catch(e){toast(e&&e.message==='partial'?'Couldn’t save '+item.n+' completely – probably out of space':'Couldn’t add '+item.n,6000)}
 }
 $('libGo').onclick=openLibrary;
 async function listFiles(){const r=await fetch(base+'/edit?func=list&path=/',{cache:'no-store'});if(!r.ok)throw 0;
