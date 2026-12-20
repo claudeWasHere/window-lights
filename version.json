@@ -1,9 +1,9 @@
 {
- "v": 5,
+ "v": 6,
  "files": {
   "lights.htm": "app/lights.htm",
   "live.htm": "app/live.htm"
  },
- "ver": "2026.12.20.4",
- "notes": "Version numbers now show the release date; update notes appear after updating"
+ "ver": "2026.12.20.5",
+ "notes": "Update checks there's enough space on the controller first"
 }

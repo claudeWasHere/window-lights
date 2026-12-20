@@ -1027,6 +1027,10 @@ async function checkUpdate(manual){
       got.push([name,b]);
     }
     got.sort((a,b)=>(a[0]==='lights.htm')-(b[0]==='lights.htm')); // lights.htm last
+    // Space check: a write that runs out of room would leave a broken file.
+    try{const fs=(await api('/json/info')).fs;if(fs&&fs.t){let need=0;
+      for(const [name,b] of got){let old=0;try{const h=await fetch(base+'/'+name,{method:'HEAD',cache:'no-store'});old=h.ok?+(h.headers.get('content-length')||0):0}catch(e){}need+=Math.max(0,b.size-old)}
+      if((fs.t-fs.u)*1024<need+12*1024){toast('Update needs more space on the controller – delete some animations',6000);return}}}catch(e){}
     for(const [name,b] of got)await upload(name,b);
     localStorage.setItem('wl_upd_note',JSON.stringify([vj.ver||vj.v,vj.notes||'']));
     location.replace(location.pathname+'?v='+vj.v);
