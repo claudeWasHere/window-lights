@@ -87,7 +87,7 @@
 },
 {
 "f": "gingerbread.gif",
-"s": 5402,
+"s": 7288,
 "n": "Gingerbread"
 },
 {
@@ -97,7 +97,7 @@
 },
 {
 "f": "hohoho.gif",
-"s": 1045,
+"s": 1390,
 "n": "Hohoho"
 },
 {
@@ -116,6 +116,11 @@
 "n": "Happy New Year"
 },
 {
+"f": "night_stars.gif",
+"s": 7389,
+"n": "Night stars"
+},
+{
 "f": "noel.gif",
 "s": 4312,
 "n": "Noel"
@@ -127,8 +132,13 @@
 },
 {
 "f": "ribbon.gif",
-"s": 3695,
+"s": 5524,
 "n": "Ribbon"
+},
+{
+"f": "ringing_bells.gif",
+"s": 5774,
+"n": "Ringing bells"
 },
 {
 "f": "santa.gif",
@@ -202,7 +212,7 @@
 },
 {
 "f": "snowman.gif",
-"s": 9896,
+"s": 9175,
 "n": "Snowman"
 },
 {
@@ -222,7 +232,7 @@
 },
 {
 "f": "wreath.gif",
-"s": 32252,
+"s": 9228,
 "n": "Wreath"
 },
 {
