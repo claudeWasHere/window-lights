@@ -1,9 +1,9 @@
 {
- "v": 6,
+ "v": 7,
  "files": {
   "lights.htm": "app/lights.htm",
   "live.htm": "app/live.htm"
  },
- "ver": "2026.12.20.5",
- "notes": "Update checks there's enough space on the controller first"
+ "ver": "2026.12.20.6",
+ "notes": "More reliable space check"
 }

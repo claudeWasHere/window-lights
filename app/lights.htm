@@ -990,8 +990,8 @@ async function load(){
   if(!onDevice){$('fullLink').href=base+'/'}
 }
 /* ---------- clock fix + self-update ---------- */
-const APP_VER=6; // must stay in this exact form: older app versions check for it
-const APP_VERSTR='2026.12.20.5';
+const APP_VER=7; // must stay in this exact form: older app versions check for it
+const APP_VERSTR='2026.12.20.6';
 const UPD_REPO='claudeWasHere/window-lights';
 // Ask the GitHub API for the newest commit (fresh within seconds), then read files at that exact
 // commit so the raw CDN's ~5 min cache on 'main' never serves stale files. Falls back to 'main'.
