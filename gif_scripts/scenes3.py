@@ -1,10 +1,12 @@
 """Animations drawn in real millimetres (true LED positions), so shapes keep their proportions
 on the window. Colours chosen so they survive WLED's gamma at ~25-50% brightness."""
+import os as _os
+HERE = _os.path.dirname(_os.path.abspath(__file__)); ROOT = _os.path.dirname(HERE)
 import math, random, sys, json
-src = open('/home/claude/v3/gif/pack.py').read()
+src = open(HERE + '/pack.py').read()
 exec(src.split('# ---------------- 1. candle')[0])   # helpers incl. save() with LED-realistic preview
 
-CELLS = json.load(open('/home/claude/v3/app/cells.json'))['cells']
+CELLS = json.load(open(ROOT + '/app/cells.json'))['cells']
 GI = np.array([c[0] for c in CELLS]); X = np.array([c[1] for c in CELLS], float); Y = np.array([c[2] for c in CELLS], float)
 RY, RX = GI // W, GI % W
 NC = len(CELLS)

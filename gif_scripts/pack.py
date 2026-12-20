@@ -1,13 +1,15 @@
+import os as _os
+HERE = _os.path.dirname(_os.path.abspath(__file__)); ROOT = _os.path.dirname(HERE)
 import json, math, random, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 22, 32
-MAP = json.load(open('/home/claude/v3/ledmap.json'))['map']
+MAP = json.load(open(ROOT + '/ledmap.json'))['map']
 VIS = np.array([m >= 0 for m in MAP]).reshape(H, W)
-OUT = '/home/claude/v3/gif/pack'
+OUT = ROOT + '/out'
 os.makedirs(OUT, exist_ok=True)
-FONT = '/usr/share/fonts/truetype/google-fonts/Poppins-Bold.ttf'
+FONT = next((p for p in ['/usr/share/fonts/truetype/google-fonts/Poppins-Bold.ttf','/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'] if _os.path.exists(p)), None)
 
 # ---------------- helpers ----------------
 def blank(c=(0, 0, 0)):
@@ -87,7 +89,7 @@ def save(name, frames, dur=120, colors=40):
     q[0].save(f'{OUT}/{name}.gif', save_all=True, append_images=q[1:], duration=durs, loop=0, optimize=True)
     # window-dot preview
     pv = []
-    CELLS = json.load(open('/home/claude/v3/app/cells.json'))['cells']
+    CELLS = json.load(open(ROOT + '/app/cells.json'))['cells']
     def led(v, bri=0.4):
         out = round(255 * (v / 255) ** 2.8 * bri)          # what the LED actually emits
         return int(255 * (out / (255 * bri)) ** (1 / 2.8)) if out > 0 else 0
@@ -692,5 +694,5 @@ d = ImageDraw.Draw(img)
 for i, (n, p) in enumerate(sheet):
     img.paste(p, ((i % cols) * 240, (i // cols) * 350))
     d.text(((i % cols) * 240 + 5, (i // cols) * 350 + 332), n, fill=(255, 255, 0))
-img.save('/tmp/pack_sheet.png')
+img.save(ROOT + '/out/pack_sheet.png')
 print('ok', len(sheet))

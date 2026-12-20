@@ -1,9 +1,9 @@
 {
- "v": 15,
+ "v": 16,
  "files": {
   "lights.htm": "app/lights.htm",
   "live.htm": "app/live.htm"
  },
- "ver": "2026.12.20.14",
- "notes": "Show: set the order with \u25b2\u25bc, separate Save show and Start show; schedule rebuilt so it always matches the saved show"
+ "ver": "2026.12.20.15",
+ "notes": "Library shows '\u21bb Update available' when an animation has been changed"
 }

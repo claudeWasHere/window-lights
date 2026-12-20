@@ -1,5 +1,7 @@
+import os as _os
+HERE = _os.path.dirname(_os.path.abspath(__file__)); ROOT = _os.path.dirname(HERE)
 import math, random
-src = open('/home/claude/v3/gif/pack.py').read()
+src = open(HERE + '/pack.py').read()
 exec(src.split('# ---------------- 1. candle')[0])   # helpers: blank, put, add, rect, disc, sprite, save, VIS, W, H, N
 
 CX = 11.0  # window centre line (the bar covers columns 10-11)

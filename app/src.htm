@@ -1145,11 +1145,20 @@ async function openLibrary(){
     fsShow(await fsInfo(),b.querySelector('#lfsTxt'),b.querySelector('#lfsBar'));
     try{await loadLib()}catch(e){b.querySelector('#lgrid').innerHTML='<div class="muted">Can’t reach the library (needs internet).</div>';return}
     const g=b.querySelector('#lgrid');g.innerHTML='';
-    LIB.items.forEach(item=>{const on=CFG.scenes.some(x=>x.f===item.f);
+    let have={};try{(await listFiles()).forEach(x=>have[x.f]=x.s)}catch(e){}
+    LIB.items.forEach(item=>{const on=CFG.scenes.some(x=>x.f===item.f),stale=on&&have[item.f]!=null&&have[item.f]!==item.s;
       const t=document.createElement('div');t.className='tile'+(on?' on':'');
-      t.innerHTML=`<canvas class="pv"></canvas><div class="nm">${esc(item.n)}</div><div class="sub">${on?'✓ On window':Math.max(1,Math.round(item.s/1024))+' KB'}</div>`;
-      t.onclick=()=>on?toast('Already on the window'):addFromLib(item);g.appendChild(t);queueTile(t.querySelector('.pv'),LIBURL+encodeURI(item.f),4)});
+      t.innerHTML=`<canvas class="pv"></canvas><div class="nm">${esc(item.n)}</div><div class="sub">${stale?'↻ Update available':on?'✓ On window':Math.max(1,Math.round(item.s/1024))+' KB'}</div>`;
+      t.onclick=()=>stale?updateFromLib(item,have[item.f]):on?toast('Already on the window'):addFromLib(item);g.appendChild(t);queueTile(t.querySelector('.pv'),LIBURL+encodeURI(item.f),4)});
   });
+}
+async function updateFromLib(item,oldSize){ // a newer version of an animation that's already on the window
+  closeSheet();const fs=await fsInfo();
+  if(fs&&fs.t-fs.u+oldSize<item.s+8*1024)return toast('Not enough space to update '+item.n,6000);
+  try{toast('Updating '+item.n+'…',8000);const r=await fetch(LIBURL+encodeURI(item.f),{cache:'no-store'});if(!r.ok)throw 0;const blob=await r.blob();
+    await upload(item.f,blob);if(!await verifyFile(item.f,blob.size))throw 0;
+    const sc=CFG.scenes.find(x=>x.f===item.f);if(sc){sc.ts=Date.now();sc.n=item.n}await saveCfg();buildPlay();render();refreshFs();
+    toast('Updated '+item.n+' – re-save the show if it’s in it',6000)}catch(e){toast('Couldn’t update '+item.n,6000)}
 }
 async function addFromLib(item){
   closeSheet();
