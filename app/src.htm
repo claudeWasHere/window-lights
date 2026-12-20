@@ -46,6 +46,11 @@ h2 .lnk{text-transform:none;letter-spacing:0;color:var(--gold);font-weight:500;f
 @media(min-width:440px){.grid{grid-template-columns:repeat(3,1fr)}}
 .tile{position:relative;background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:8px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:7px;min-width:0;transition:transform .12s}
 .tile:active{transform:scale(.97)}
+.lgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lgrid .tile{padding:5px;gap:4px}.lgrid .tile .nm{font-size:12.5px}.lgrid .tile .sub{margin-top:-3px;font-size:11px}
+.lgrid .tile.on{border-color:var(--green)}
+.fsbar{height:8px;border-radius:5px;background:var(--line);overflow:hidden;margin:4px 0 12px}.fsbar i{display:block;height:100%;background:var(--green)}
+.fsbar.full i{background:var(--red)}
 .tile.active{border-color:var(--gold);box-shadow:0 0 0 3px #f5b94226}
 .tile .pv{width:100%;aspect-ratio:5/8;border-radius:12px;background:#05070e;display:block;object-fit:contain;image-rendering:pixelated}
 .tile .nm{font-size:14px;font-weight:600;padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -137,7 +142,7 @@ a{color:var(--gold)}
       <div class="muted" id="liveTxt" style="font-size:13.5px;margin-bottom:10px">See what the window is showing right now.</div>
       <button class="btn ghost" id="liveGo">▶ Watch</button></div>
   </div>
-  <h2>Animations <button class="lnk" data-go="create">+ New</button></h2>
+  <h2>Animations <span><button class="lnk" id="libGo">📚 Library</button> <button class="lnk" data-go="create">+ New</button></span></h2>
   <div class="grid" id="scenes"></div>
   <h2>Effects <button class="lnk" id="addFx2">+ Add</button></h2>
   <div class="grid" id="effects"></div>
@@ -226,6 +231,7 @@ a{color:var(--gold)}
   <h2>App</h2>
   <div class="card">
     <div class="row"><span class="lab" id="updVer">Version</span><button class="btn" id="updGo">Check for updates</button></div>
+    <div class="muted" id="fsTxt" style="margin-top:10px;font-size:13.5px"></div><div class="fsbar" id="fsBar" style="margin-bottom:0"><i></i></div>
     <p class="muted" style="margin:6px 2px 0">Updates install automatically when you open the app on home Wi-Fi.</p>
   </div>
   <div class="card" id="ipCard" style="margin-top:12px;display:none">
@@ -353,17 +359,19 @@ function stateFor(item,type){
   if(type==='scenes')return{on:true,seg:[{id:0,fx:imageFx,n:item.f,sx:128,ix:0,c1:0,c2:0,c3:0,o1:false,o2:false,o3:false}]};
   const th=THEMES[item.t]||THEMES[0];return{on:true,seg:[{id:0,fx:fxIdx(item.fxn),sx:item.sx??128,ix:item.ix??128,col:item.col||th.c,pal:item.pal??0,m12:item.m12??0}]};
 }
-function playScene(s){if(imageFx<0)return toast('Needs a firmware update (Image effect)');send(stateFor(s,'scenes'),s.n)}
+function playScene(s){if(imageFx<0)return toast('Needs a firmware update (Image effect)');s.lp=Date.now();send(stateFor(s,'scenes'),s.n).then(ok=>{if(ok)saveCfg()})}
 function playEffect(e){send(stateFor(e,'effects'),e.n)}
 function itemMenu(type,i){
   const it=CFG[type][i];
-  openSheet(`<h3>${esc(it.n)}</h3><div class="act"><button id="m-ren">Rename</button>${type==='effects'?'<button id="m-upd">Update with what’s showing now</button>':''}<button id="m-pv">👁 Preview here (lights unchanged)</button>${type==='effects'?'<button id="m-try">⏱ Try on the window for 10 s</button>':''}<button id="m-up">Move up</button><button class="danger" id="m-del">Remove from list</button></div>`,b=>{
+  openSheet(`<h3>${esc(it.n)}</h3><div class="act"><button id="m-ren">Rename</button>${type==='effects'?'<button id="m-upd">Update with what’s showing now</button>':''}<button id="m-pv">👁 Preview here (lights unchanged)</button>${type==='effects'?'<button id="m-try">⏱ Try on the window for 10 s</button>':''}<button id="m-up">Move up</button><button class="danger" id="m-del">${type==='scenes'?'Remove from window (frees space)':'Remove from list'}</button></div>`,b=>{
     const pvb=b.querySelector('#m-pv');if(pvb)pvb.onclick=()=>type==='scenes'?previewScene(it):previewEffect(it);
     const trb=b.querySelector('#m-try');if(trb)trb.onclick=()=>{closeSheet();tryLive(stateFor(it,'effects'),it.n)};
     b.querySelector('#m-ren').onclick=async()=>{const n=prompt('New name',it.n);if(n){it.n=n.trim();await saveCfg();buildPlay();render()}closeSheet()};
     const u=b.querySelector('#m-upd');if(u)u.onclick=async()=>{const g=seg0();Object.assign(it,{fxn:EFF[g.fx]||it.fxn,sx:g.sx,ix:g.ix,col:g.col,pal:g.pal});delete it.t;await saveCfg();buildPlay();closeSheet();toast('Updated')};
     b.querySelector('#m-up').onclick=async()=>{if(i>0){CFG[type].splice(i-1,0,CFG[type].splice(i,1)[0]);await saveCfg();buildPlay();render()}closeSheet()};
-    b.querySelector('#m-del').onclick=async()=>{if(confirm('Remove “'+it.n+'” from the list?')){CFG[type].splice(i,1);await saveCfg();buildPlay();render()}closeSheet()};
+    b.querySelector('#m-del').onclick=async()=>{
+      if(type==='scenes'){closeSheet();return removeScene(it)}
+      if(confirm('Remove “'+it.n+'” from the list?')){CFG[type].splice(i,1);await saveCfg();buildPlay();render()}closeSheet()};
   });
 }
 
@@ -1036,10 +1044,69 @@ async function checkUpdate(manual){
     location.replace(location.pathname+'?v='+vj.v);
   }catch(e){if(manual||vj)toast('Update failed – still on '+APP_VERSTR)}
 }
+/* ---------- library (all animations live on GitHub; the controller holds the ones in use) ---------- */
+let LIB=null,LIBURL='';
+async function fsInfo(){try{const f=(await api('/json/info')).fs;return f&&f.t?{u:f.u*1024,t:f.t*1024}:null}catch(e){return null}}
+function fsShow(fs,txt,bar){if(!fs||!txt)return;const p=fs.u/fs.t;txt.textContent='Controller storage: '+Math.round(fs.u/1024)+' of '+Math.round(fs.t/1024)+' KB used ('+Math.round((fs.t-fs.u)/1024)+' KB free)';
+  bar.className='fsbar'+(p>.92?' full':'');bar.firstChild.style.width=Math.min(100,p*100)+'%'}
+async function refreshFs(){fsShow(await fsInfo(),$('fsTxt'),$('fsBar'))}
+async function presetText(){try{return await (await fetch(base+'/presets.json',{cache:'no-store'})).text()}catch(e){return ''}}
+const inUse=(f,pt)=>pt.indexOf('"'+f+'"')>=0; // used by a saved show, playlist or the schedule
+async function fileSize(f){const l=LIB&&LIB.items.find(x=>x.f===f);if(l)return l.s;try{const r=await fetch(base+'/'+encodeURI(f),{cache:'no-store'});return r.ok?(await r.blob()).size:0}catch(e){return 0}}
+async function delFile(f){ // WLED versions differ in how /edit deletes, so try the known forms, then check
+  const path='/'+f,tries=[
+    ()=>{const fd=new FormData();fd.append('path',path);return fetch(base+'/edit',{method:'DELETE',body:fd})},
+    ()=>fetch(base+'/edit?path='+encodeURIComponent(path),{method:'DELETE'}),
+    ()=>fetch(base+'/edit?func=delete&path='+encodeURIComponent(path))];
+  const gone=async()=>{try{const r=await fetch(base+path,{cache:'no-store'});return !r.ok||(await r.blob()).size===0}catch(e){return false}};
+  for(const t of tries){try{await t()}catch(e){}if(await gone())return true}
+  try{await upload(f,new Blob([]));return await gone()}catch(e){return false} // last resort: empty the file
+}
+async function removeScene(it){
+  const pt=await presetText();
+  if(inUse(it.f,pt)){if(!confirm('“'+it.n+'” is used in a saved show or the schedule, so its file has to stay on the controller. Remove it from this list anyway?'))return;}
+  else if(!confirm('Remove “'+it.n+'” from the window? This frees its space.'+(LIB&&LIB.items.some(x=>x.f===it.f)?' It stays in the Library.':' It isn’t in the Library, so it will be gone for good.')))return;
+  if(!inUse(it.f,pt))await delFile(it.f);
+  CFG.scenes=CFG.scenes.filter(x=>x!==it);await saveCfg();buildPlay();render();refreshFs();toast('Removed '+it.n);
+}
+async function loadLib(){LIBURL=(await updBase())+'library/';LIB=await (await fetch(LIBURL+'library.json',{cache:'no-store'})).json();return LIB}
+async function openLibrary(){
+  if(!onDevice&&!base)return;
+  openSheet('<h3>Library</h3><div class="muted" id="lfsTxt" style="font-size:13px"></div><div class="fsbar" id="lfsBar"><i></i></div><div class="lgrid" id="lgrid"><div class="muted">Loading…</div></div>',async b=>{
+    fsShow(await fsInfo(),b.querySelector('#lfsTxt'),b.querySelector('#lfsBar'));
+    try{await loadLib()}catch(e){b.querySelector('#lgrid').innerHTML='<div class="muted">Can’t reach the library (needs internet).</div>';return}
+    const g=b.querySelector('#lgrid');g.innerHTML='';
+    LIB.items.forEach(item=>{const on=CFG.scenes.some(x=>x.f===item.f);
+      const t=document.createElement('div');t.className='tile'+(on?' on':'');
+      t.innerHTML=`<img class="pv" alt="" loading="lazy" src="${LIBURL+encodeURI(item.f)}"><div class="nm">${esc(item.n)}</div><div class="sub">${on?'✓ On window':Math.max(1,Math.round(item.s/1024))+' KB'}</div>`;
+      t.onclick=()=>on?toast('Already on the window'):addFromLib(item);g.appendChild(t)});
+  });
+}
+async function addFromLib(item){
+  closeSheet();
+  let fs=await fsInfo();const margin=16*1024;
+  if(fs&&fs.t-fs.u<item.s+margin){
+    const pt=await presetText();
+    const cands=CFG.scenes.filter(x=>!inUse(x.f,pt)).sort((a,b)=>(a.lp||0)-(b.lp||0));
+    const pick=[];let free=fs.t-fs.u;
+    for(const c of cands){if(free>=item.s+margin)break;pick.push(c);free+=await fileSize(c.f)}
+    if(free<item.s+margin)return toast('Not enough space – remove some animations from your show first',6000);
+    if(!confirm('To make room, remove '+pick.map(x=>'“'+x.n+'”').join(', ')+' from the window? (Least recently played. They stay in the Library if they came from it.)'))return;
+    for(const c of pick){await delFile(c.f);CFG.scenes=CFG.scenes.filter(x=>x!==c)}
+    fs=await fsInfo();if(fs&&fs.t-fs.u<item.s+8*1024){await saveCfg();buildPlay();return toast('Still not enough space – try removing another animation',6000)}
+  }
+  try{toast('Adding '+item.n+'…',8000);
+    const r=await fetch(LIBURL+encodeURI(item.f),{cache:'no-store'});if(!r.ok)throw 0;const blob=await r.blob();
+    await upload(item.f,blob);
+    CFG.scenes=CFG.scenes.filter(x=>x.f!==item.f);CFG.scenes.push({f:item.f,n:item.n,ts:Date.now()});
+    await saveCfg();buildPlay();render();refreshFs();toast('Added '+item.n);
+  }catch(e){toast('Couldn’t add '+item.n)}
+}
+$('libGo').onclick=openLibrary;
 $('updVer').textContent='Version '+APP_VERSTR;
 try{const n=JSON.parse(localStorage.getItem('wl_upd_note')||'null');if(n){localStorage.removeItem('wl_upd_note');setTimeout(()=>toast('Updated to '+n[0]+(n[1]?' – '+n[1]:''),6000),800)}}catch(e){}
 $('updGo').onclick=()=>checkUpdate(true);
-buildTpls();CFG=JSON.parse(JSON.stringify(DEFAULT_CFG));chooseTpl(TEMPLATES[0]);load().then(()=>{if(INFO&&INFO.ver){fixClock();checkUpdate(false)}});
+buildTpls();CFG=JSON.parse(JSON.stringify(DEFAULT_CFG));chooseTpl(TEMPLATES[0]);load().then(()=>{if(INFO&&INFO.ver){fixClock();checkUpdate(false);refreshFs()}});
 setInterval(()=>{if(!document.hidden)api('/json/state').then(s=>{S=s;render()}).catch(()=>setOK(false))},5000);
 setInterval(()=>{if(!document.hidden)api('/json/info').then(i=>{INFO=i;if(CFG)buildSettings()}).catch(()=>{})},20000);
 </script>

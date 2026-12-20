@@ -13,3 +13,8 @@ mock/srv.py        - mock WLED server for testing the app (port 8765, serves fil
 Self-update: lights.htm checks version.json on GitHub each time it opens on the controller.
 If the version is newer it downloads app/lights.htm + app/live.htm, uploads them to the
 controller via /upload, then reloads. To release: edit src, run build.py, commit + push.
+
+Library: library/*.gif + library/library.json (run make_library.py after adding GIFs).
+The app's Library sheet lists these from GitHub; adding one downloads it to the controller,
+removing least-recently-played animations (never ones used in presets/shows/schedule) if space is short.
+"Remove from window" in an animation's menu deletes its file from the controller.

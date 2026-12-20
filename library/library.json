@@ -1,0 +1,204 @@
+{
+"items": [
+{
+"f": "advent_panes.gif",
+"s": 14132,
+"n": "Advent panes"
+},
+{
+"f": "aurora.gif",
+"s": 43390,
+"n": "Aurora"
+},
+{
+"f": "bauble.gif",
+"s": 13498,
+"n": "Bauble"
+},
+{
+"f": "bauble_drop.gif",
+"s": 13749,
+"n": "Bauble drop"
+},
+{
+"f": "bells.gif",
+"s": 2608,
+"n": "Bells"
+},
+{
+"f": "candle.gif",
+"s": 12261,
+"n": "Candle"
+},
+{
+"f": "candlelight.gif",
+"s": 39845,
+"n": "Candlelight"
+},
+{
+"f": "candy_stripes.gif",
+"s": 4958,
+"n": "Candy stripes"
+},
+{
+"f": "door_wreath.gif",
+"s": 2878,
+"n": "Door wreath"
+},
+{
+"f": "falling_presents.gif",
+"s": 4776,
+"n": "Falling presents"
+},
+{
+"f": "fireplace.gif",
+"s": 20643,
+"n": "Fireplace"
+},
+{
+"f": "fx_candy_spiral.gif",
+"s": 6272,
+"n": "Candy spiral"
+},
+{
+"f": "fx_colour_wave.gif",
+"s": 35878,
+"n": "Colour wave"
+},
+{
+"f": "fx_glow_pulse.gif",
+"s": 35900,
+"n": "Glow pulse"
+},
+{
+"f": "fx_meteors.gif",
+"s": 25835,
+"n": "Meteors"
+},
+{
+"f": "fx_starfield.gif",
+"s": 13355,
+"n": "Starfield"
+},
+{
+"f": "fx_twinkle.gif",
+"s": 18685,
+"n": "Twinkle (animation)"
+},
+{
+"f": "gingerbread.gif",
+"s": 5402,
+"n": "Gingerbread"
+},
+{
+"f": "glitter.gif",
+"s": 17043,
+"n": "Glitter"
+},
+{
+"f": "hohoho.gif",
+"s": 1045,
+"n": "Hohoho"
+},
+{
+"f": "joy.gif",
+"s": 6258,
+"n": "Joy"
+},
+{
+"f": "light_string.gif",
+"s": 3989,
+"n": "Light string"
+},
+{
+"f": "new_year.gif",
+"s": 9319,
+"n": "Happy New Year"
+},
+{
+"f": "noel.gif",
+"s": 4312,
+"n": "Noel"
+},
+{
+"f": "present.gif",
+"s": 6543,
+"n": "Present"
+},
+{
+"f": "ribbon.gif",
+"s": 3695,
+"n": "Ribbon"
+},
+{
+"f": "santa.gif",
+"s": 18579,
+"n": "Santa’s sleigh"
+},
+{
+"f": "santa_chimney.gif",
+"s": 12431,
+"n": "Santa chimney"
+},
+{
+"f": "shooting_star.gif",
+"s": 12798,
+"n": "Shooting star"
+},
+{
+"f": "snow_blue.gif",
+"s": 38835,
+"n": "Snow, blue sky"
+},
+{
+"f": "snow_globe.gif",
+"s": 18650,
+"n": "Snow globe"
+},
+{
+"f": "snow_pile.gif",
+"s": 24614,
+"n": "Snow pile"
+},
+{
+"f": "snowfall.gif",
+"s": 35465,
+"n": "Snowfall"
+},
+{
+"f": "snowman.gif",
+"s": 9896,
+"n": "Snowman"
+},
+{
+"f": "stained_glass.gif",
+"s": 13844,
+"n": "Stained glass"
+},
+{
+"f": "star.gif",
+"s": 17147,
+"n": "Star"
+},
+{
+"f": "tree_snow.gif",
+"s": 35548,
+"n": "Tree in snow"
+},
+{
+"f": "wreath.gif",
+"s": 32252,
+"n": "Wreath"
+},
+{
+"f": "xmas_tree.gif",
+"s": 48475,
+"n": "Christmas tree"
+},
+{
+"f": "xmas_tree_twinkle.gif",
+"s": 18218,
+"n": "Twinkling tree"
+}
+]
+}
