@@ -1,5 +1,7 @@
 # Changelog
 
+- **2026.12.20.9** – Previews now show the window's real shape: all glazing bars as gaps, with the thicker top bar
+
 - **2026.12.20.8** – Settings: delete all animations from the controller; removing files uses WLED's own method
 
 - **2026.12.20.7** – New Library: browse every animation and add it to the window; storage shown in Settings

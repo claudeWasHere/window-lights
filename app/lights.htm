@@ -318,6 +318,38 @@ function render(){
   document.querySelectorAll('[data-eff]').forEach(b=>{const e=CFG.effects[+b.dataset.eff];b.classList.toggle('active',!!e&&g.fx===fxIdx(e.fxn)&&g.fx!==imageFx)});
   setOK(true);
 }
+/* ---------- tile previews drawn at the LEDs' real positions (glazing bars show as gaps) ---------- */
+const TB=(()=>{const cw=33.33,ch=42.86,S=0.2,pad=4;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  LAYOUT.cells.forEach(([,x,y])=>{x0=Math.min(x0,x-cw/2);x1=Math.max(x1,x+cw/2);y0=Math.min(y0,y-ch/2);y1=Math.max(y1,y+ch/2)});
+  const W=Math.ceil((x1-x0)*S)+pad*2,H=Math.ceil((y1-y0)*S)+pad*2;
+  const rects=LAYOUT.cells.map(([gi,x,y])=>{const L=Math.floor((x-cw/2-x0)*S)+pad,R=Math.ceil((x+cw/2-x0)*S)+pad,T=Math.floor((y1-y-ch/2)*S)+pad,B=Math.ceil((y1-y+ch/2)*S)+pad;return[gi,L,T,R-L,B-T]});
+  return{W,H,rects}})();
+function gifDelays(b){const d=[];for(let i=0;i<b.length-5;i++){if(b[i]===0x21&&b[i+1]===0xF9&&b[i+2]===4){let v=(b[i+4]|b[i+5]<<8)*10;if(v<20)v=100;d.push(v);i+=7}}return d.length?d:[100]}
+const TILES=new Set();let tileRAF=0;
+const tileIO='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{e.target._vis=e.isIntersecting})):null;
+function drawTile(T){const g=T.g,f=T.f[T.k];g.fillStyle='#000';g.fillRect(0,0,TB.W,TB.H);
+  TB.rects.forEach(([,x,y,w,h],i)=>{const r=f[i*3],gg=f[i*3+1],bb=f[i*3+2];if(r+gg+bb){g.fillStyle='rgb('+r+','+gg+','+bb+')';g.fillRect(x,y,w,h)}})}
+function tileLoop(t){tileRAF=requestAnimationFrame(tileLoop);if(document.hidden)return;
+  for(const T of TILES){if(!T.cv.isConnected){TILES.delete(T);if(tileIO)tileIO.unobserve(T.cv);continue}
+    if(tileIO&&!T.cv._vis)continue;if(t-T.last<T.d[T.k%T.d.length])continue;T.last=t;T.k=(T.k+1)%T.f.length;drawTile(T)}
+  if(!TILES.size){cancelAnimationFrame(tileRAF);tileRAF=0}}
+function setupTile(cv,buf){const ims=decodeGIF(buf);if(!ims.length)throw 0;const W=LAYOUT.w,H=LAYOUT.h;
+  const f=ims.map(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,a=new Uint8Array(TB.rects.length*3);
+    TB.rects.forEach(([gi],i)=>{const x=Math.floor((gi%W)*c.width/W),y=Math.floor(((gi/W)|0)*c.height/H),p=(y*c.width+x)*4;a[i*3]=d[p];a[i*3+1]=d[p+1];a[i*3+2]=d[p+2]});return a});
+  cv.width=TB.W;cv.height=TB.H;cv.style.opacity='';const T={cv,g:cv.getContext('2d'),f,d:gifDelays(new Uint8Array(buf)),k:0,last:0};drawTile(T);
+  if(f.length>1){TILES.add(T);if(tileIO)tileIO.observe(cv);if(!tileRAF)tileRAF=requestAnimationFrame(tileLoop)}}
+let TQ=[],tBusy=0;
+function queueTile(cv,url,max){TQ.push([cv,url,max||2]);pumpTile()}
+function pumpTile(){
+  while(TQ.length&&tBusy<TQ[0][2]){
+    const [cv,url]=TQ.shift();tBusy++;let tries=0;
+    const done=()=>{tBusy--;pumpTile()};
+    const go=async()=>{if(!cv.isConnected)return done();
+      try{const r=await fetch(url+(tries?(url.includes('?')?'&':'?')+'r='+tries:''),tries?{cache:'no-store'}:{});if(!r.ok)throw 0;setupTile(cv,await r.arrayBuffer());done()}
+      catch(e){if(++tries<4)setTimeout(go,700*tries);else{cv.style.opacity=.2;done()}}};
+    go();
+  }
+}
 /* The controller can only serve a few files at once, so load previews two at a time and retry failures. */
 let IMGQ=[],imgBusy=0;
 function queueImg(img,src){IMGQ.push([img,src]);pumpImg()}
@@ -338,10 +370,10 @@ function buildPlay(){
   const sc=$('scenes');sc.innerHTML='';
   CFG.scenes.forEach((s,i)=>{
     const b=document.createElement('div');b.className='tile'+(imageFx<0?' locked':'');b.dataset.scene=s.f;
-    b.innerHTML=`<img class="pv" alt=""><div class="nm">${esc(s.n)}</div><button class="more" aria-label="Options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>`;
+    b.innerHTML=`<canvas class="pv"></canvas><div class="nm">${esc(s.n)}</div><button class="more" aria-label="Options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>`;
     b.onclick=e=>{if(e.target.closest('.more'))return itemMenu('scenes',i);playScene(s)};
     sc.appendChild(b);
-    queueImg(b.querySelector('.pv'),base+'/'+encodeURI(s.f)+(s.ts?'?v='+s.ts:''));
+    queueTile(b.querySelector('.pv'),base+'/'+encodeURI(s.f)+(s.ts?'?v='+s.ts:''),2);
   });
   const add=document.createElement('div');add.className='tile add';add.innerHTML='<div class="plus">+</div><div>New animation</div>';add.onclick=()=>go('create');sc.appendChild(add);
   const ef=$('effects');ef.innerHTML='';
@@ -999,8 +1031,8 @@ async function load(){
   if(!onDevice){$('fullLink').href=base+'/'}
 }
 /* ---------- clock fix + self-update ---------- */
-const APP_VER=9; // must stay in this exact form: older app versions check for it
-const APP_VERSTR='2026.12.20.8';
+const APP_VER=10; // must stay in this exact form: older app versions check for it
+const APP_VERSTR='2026.12.20.9';
 const UPD_REPO='claudeWasHere/window-lights';
 // Ask the GitHub API for the newest commit (fresh within seconds), then read files at that exact
 // commit so the raw CDN's ~5 min cache on 'main' never serves stale files. Falls back to 'main'.
@@ -1079,8 +1111,8 @@ async function openLibrary(){
     const g=b.querySelector('#lgrid');g.innerHTML='';
     LIB.items.forEach(item=>{const on=CFG.scenes.some(x=>x.f===item.f);
       const t=document.createElement('div');t.className='tile'+(on?' on':'');
-      t.innerHTML=`<img class="pv" alt="" loading="lazy" src="${LIBURL+encodeURI(item.f)}"><div class="nm">${esc(item.n)}</div><div class="sub">${on?'✓ On window':Math.max(1,Math.round(item.s/1024))+' KB'}</div>`;
-      t.onclick=()=>on?toast('Already on the window'):addFromLib(item);g.appendChild(t)});
+      t.innerHTML=`<canvas class="pv"></canvas><div class="nm">${esc(item.n)}</div><div class="sub">${on?'✓ On window':Math.max(1,Math.round(item.s/1024))+' KB'}</div>`;
+      t.onclick=()=>on?toast('Already on the window'):addFromLib(item);g.appendChild(t);queueTile(t.querySelector('.pv'),LIBURL+encodeURI(item.f),4)});
   });
 }
 async function addFromLib(item){
