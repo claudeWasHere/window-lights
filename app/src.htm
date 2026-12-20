@@ -340,7 +340,7 @@ function tileLoop(t){tileRAF=requestAnimationFrame(tileLoop);if(document.hidden)
   for(const T of TILES){if(!T.cv.isConnected){TILES.delete(T);if(tileIO)tileIO.unobserve(T.cv);continue}
     if(tileIO&&!T.cv._vis)continue;if(t-T.last<T.d[T.k%T.d.length])continue;T.last=t;T.k=(T.k+1)%T.f.length;drawTile(T)}
   if(!TILES.size){cancelAnimationFrame(tileRAF);tileRAF=0}}
-function setupTile(cv,buf){const ims=decodeGIF(buf);if(!ims.length)throw 0;const W=LAYOUT.w,H=LAYOUT.h;
+function setupTile(cv,buf){if(new Uint8Array(buf).slice(-1)[0]!==0x3B)throw 0;const ims=decodeGIF(buf);if(!ims.length)throw 0;const W=LAYOUT.w,H=LAYOUT.h;
   const f=ims.map(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,a=new Uint8Array(TB.rects.length*3);
     TB.rects.forEach(([gi],i)=>{const x=Math.floor((gi%W)*c.width/W),y=Math.floor(((gi/W)|0)*c.height/H),p=(y*c.width+x)*4;a[i*3]=d[p];a[i*3+1]=d[p+1];a[i*3+2]=d[p+2]});return a});
   cv.width=TB.W;cv.height=TB.H;cv.style.opacity='';const T={cv,g:cv.getContext('2d'),f,d:gifDelays(new Uint8Array(buf)),k:0,last:0};drawTile(T);
@@ -449,8 +449,9 @@ document.querySelectorAll('#loopSeg button').forEach(b=>b.onclick=()=>{showLoops
 const GIFLEN={};
 async function gifLength(f){ // total play time of one loop of a GIF, in ms (reads the frame delays)
   if(GIFLEN[f])return GIFLEN[f];
-  for(let attempt=0;attempt<3;attempt++){
+  for(let attempt=0;attempt<5;attempt++){
   try{const r=await fetch(base+'/'+f,{cache:'no-store'});if(!r.ok)throw 0;const b=new Uint8Array(await r.arrayBuffer());
+    if(b[b.length-1]!==0x3B)throw 0; // no GIF end marker: the controller cut the transfer short, try again
     const dl=gifDelays(b),frames=dl.length,ms=dl.reduce((x,y)=>x+y,0);
     if(!frames)throw 0;GIFLEN[f]=ms;return ms}catch(e){await sleep(600)}}
   return 0}

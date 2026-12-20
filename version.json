@@ -1,9 +1,9 @@
 {
- "v": 12,
+ "v": 13,
  "files": {
   "lights.htm": "app/lights.htm",
   "live.htm": "app/live.htm"
  },
- "ver": "2026.12.20.11",
- "notes": "Animations are checked after copying to the controller, so a half-saved file can't sneak in"
+ "ver": "2026.12.20.12",
+ "notes": "Fixed animations sometimes being timed too short in the show (e.g. Twinkling tree at 2 s)"
 }

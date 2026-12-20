@@ -1,5 +1,7 @@
 # Changelog
 
+- **2026.12.20.12** – Fixed animations sometimes being timed too short in the show (e.g. Twinkling tree at 2 s)
+
 - **2026.12.20.11** – Animations are checked after copying to the controller, so a half-saved file can't sneak in
 
 - **2026.12.20.10** – Fixed animation lengths (Aurora showed 9 minutes instead of 10 seconds)
