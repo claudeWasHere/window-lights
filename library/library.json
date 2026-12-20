@@ -132,7 +132,7 @@
 },
 {
 "f": "santa.gif",
-"s": 18579,
+"s": 24028,
 "n": "Santa’s sleigh"
 },
 {
@@ -144,6 +144,41 @@
 "f": "shooting_star.gif",
 "s": 12798,
 "n": "Shooting star"
+},
+{
+"f": "sleeps_1.gif",
+"s": 7842,
+"n": "1 sleep to go"
+},
+{
+"f": "sleeps_2.gif",
+"s": 8189,
+"n": "2 sleeps to go"
+},
+{
+"f": "sleeps_3.gif",
+"s": 8012,
+"n": "3 sleeps to go"
+},
+{
+"f": "sleeps_4.gif",
+"s": 8011,
+"n": "4 sleeps to go"
+},
+{
+"f": "sleeps_5.gif",
+"s": 8039,
+"n": "5 sleeps to go"
+},
+{
+"f": "sleeps_6.gif",
+"s": 8124,
+"n": "6 sleeps to go"
+},
+{
+"f": "sleeps_7.gif",
+"s": 7973,
+"n": "7 sleeps to go"
 },
 {
 "f": "snow_blue.gif",
