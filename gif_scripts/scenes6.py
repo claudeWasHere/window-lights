@@ -118,7 +118,81 @@ def santas_dog():
         fr.append(a)
     return fr
 
-JOBS = [('santas_dog', santas_dog, 110), ('christmas_dog', christmas_dog, 110)]
+# ================= Cheeky elf on a shelf freezes while someone walks past =================
+ELF = {5: "....YY....", 6: "....YY....", 7: "....TT....", 8: "...TTTT...", 9: "..TTTTTT..", 11: ".YYYYYYYY.", 12: ".SSSSSSSS.",
+       13: "SSSSSSSSSS", 14: ".PSSSSSSP.", 15: "..OOOOOO..", 16: "..TOOOOT..", 17: ".TTTOOTTT.", 18: ".TTYYYYTT."}
+WALKER = ["..HHHHHH..", ".HHHHHHHH.", ".HHHSSSSS.", ".HHHSSKSS.", ".HHSSSSSSS", "..HSSSSS..", "...JJJJJ..", "..JJJJJJJ.", ".JJJJJJJJ.", ".JJJJJJJJ."]
+LOOKER = ["..HHHHHH..", ".HHHHHHHH.", ".HSSKSSKH.", ".HSSSSSSH.", ".HSSKKSSH.", "..SSSSSS..", "...JJJJ...", ".JJJJJJJJ.", "JJJJJJJJJJ", "JJJJJJJJJJ"]
+PAL3 = {'T': (215, 0, 190), 'Y': (255, 210, 0), 'S': (255, 190, 135), 'P': (255, 95, 100), 'O': (255, 120, 0), 'K': (0, 0, 0),
+        'W': (255, 255, 255), 'H': (165, 75, 0), 'J': (30, 210, 70), 'D': (240, 0, 20), 'B': (235, 130, 20)}
+
+def shelf_elf():
+    NF, fr = 90, []
+    for f in range(NF):
+        a = np.zeros((32, W, 3)); a[:] = (15, 55, 175)
+        def put(x, y, ch): px(a, x, y, PAL3[ch])
+        # fairy lights across the arch
+        for i, (x, y) in enumerate([(0, 4), (2, 5), (4, 5), (6, 4), (8, 3), (13, 3), (19, 4), (21, 5)]):
+            put(x, y, 'DYJW'[(i + f // 6) % 4])
+        # shelf, books, candle
+        for x in range(W): put(x, 19, 'B')
+        for x0, top, ch in ((0, 13, 'D'), (2, 12, 'Y'), (4, 14, 'J')):
+            for y in range(top, 19):
+                for x in (x0, x0 + 1): put(x, y, ch)
+            for x in (x0, x0 + 1): put(x, top + 1, 'W')
+        for y in range(15, 19):
+            for x in (7, 8): put(x, y, 'W')
+        put(7 + (f // 3) % 2, 13, 'Y'); put(7, 14, 'O'); put(8, 14, 'O')
+        # elf: plays up when alone (f >= 74 or f < 18), frozen otherwise
+        play = f >= 74 or f < 18
+        beat = (f // 3) % 2
+        for y, row in ELF.items():
+            for x, ch in enumerate(row):
+                if ch != '.': put(12 + x + ((1 if beat else -1) if play and y < 7 else 0), y, ch)
+        look = 'happy' if play else 'L' if f < 30 else 'stare' if f < 51 else 'R'
+        for ex in (14, 18):
+            if look == 'happy': put(ex + (ex == 14), 12, 'K'); put(ex + (ex == 14), 13, 'K')
+            else:
+                for dx in (0, 1):
+                    for y in (12, 13): put(ex + dx, y, 'W')
+                for dx in {'L': (0,), 'R': (1,), 'stare': (0, 1)}[look]: put(ex + dx, 13, 'K')
+        if play:
+            for x in (15, 16, 17, 18): put(x, 15, 'W')
+        elif f >= 58:
+            for x in (16, 17, 18): put(x, 15, 'D')          # smirk as they leave
+        else:
+            for x in (16, 17): put(x, 15, 'K')
+        if play:                                             # arms wave in turn
+            x, x2 = (12, 21) if beat else (21, 12)
+            for y in (15, 16, 17): put(x, y, 'T')
+            put(x, 14, 'Y'); put(x2, 18, 'Y')
+        else:
+            put(12, 18, 'Y'); put(21, 18, 'Y')
+        for k, lx in enumerate((14, 18)):                    # stripy legs dangle over the shelf
+            n = 2 if play and beat == k else 3
+            for j in range(n):
+                for dx in (0, 1): put(lx + dx, 19 + j, 'T' if j == n - 1 else 'YW'[j % 2])
+            put(lx + (-1 if k == 0 else 2), 19 + n - 1, 'T')
+        # passer-by
+        if 18 <= f < 74:
+            stop = 30 <= f < 51
+            wx = -12 + (f - 18) if f < 30 else 0 if stop else f - 51
+            bob = 0 if stop else (f // 3) % 2
+            for i, row in enumerate(LOOKER if stop else WALKER):
+                for x, ch in enumerate(row):
+                    if ch != '.': put(wx + x, 22 + i + bob, ch)
+            if stop:
+                if f in (38, 39):
+                    for x in (4, 7): put(x, 24, 'S')
+                for x in range(0, 10): put(x, 30, 'W')
+            else:
+                for x in range(1, 9): put(wx + x, 30 + bob, 'W')
+                sw = (0, 1, 2, 1)[(f // 3) % 4]
+                put(wx + 4, 29 + bob, 'D'); put(wx + 3 + sw, 30 + bob, 'D'); put(wx + 2 + 2 * sw, 31, 'S')
+        fr.append(a)
+    return fr
+
+JOBS = [('shelf_elf', shelf_elf, 110), ('santas_dog', santas_dog, 110), ('christmas_dog', christmas_dog, 110)]
 only = sys.argv[1:]
 for name, fn, dur in JOBS:
     if only and name not in only: continue
