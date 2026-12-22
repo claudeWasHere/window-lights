@@ -364,7 +364,48 @@ def santa_presents():
         fr.append(a)
     return fr
 
-JOBS = [('santa_presents', santa_presents, 110), ('nutcracker_ballet', nutcracker_ballet, 110), ('shelf_elf', shelf_elf, 110), ('santas_dog', santas_dog, 110), ('christmas_dog', christmas_dog, 110)]
+# ================= Fireplace with stockings (redo: softer colours, no pure reds) =================
+def fireplace():
+    NF, fr = 60, []
+    BRICK, MORTAR, WOOD = (240, 180, 130), (150, 100, 75), (190, 115, 25)
+    AMBER, GOLDEN, PALE = (255, 135, 20), (255, 185, 40), (255, 235, 130)
+    STOCK = ["WWWW", "WWWW", ".CCC", ".CCC", ".CCC", "CCCC", "CCCC"]          # both toes point left
+    Rr = random.Random(12)
+    waves = [[(Rr.uniform(.5, 1.3), Rr.choice([2, 3, 4, 5, 7]), Rr.uniform(0, 6.28)) for _ in range(3)] for _ in range(W)]
+    sparks = [(Rr.randrange(5, 17), Rr.randrange(NF)) for _ in range(7)]
+    for f in range(NF):
+        a = np.zeros((32, W, 3))
+        for y in range(32):
+            for x in range(W):
+                a[y, x] = MORTAR if y % 3 == 0 or (x + (y // 3) * 2) % 5 == 0 else BRICK
+        # mantel shelf with a garland and slow twinkling lights
+        for x in range(W):
+            px(a, x, 11, (0, 190, 60)); px(a, x, 12, (0, 190, 60) if x % 3 else WOOD); px(a, x, 13, WOOD)
+            if x % 3 == 1: px(a, x, 11, ((255, 235, 130), (90, 190, 255), (255, 150, 190))[(x // 3 + f // 15) % 3])
+        for x0, col, flip in ((3, (235, 85, 120), False), (14, (0, 170, 75), False)):
+            for r, row in enumerate(STOCK):
+                for c, ch in enumerate(row[::-1] if flip else row):
+                    if ch != '.': px(a, x0 + c, 14 + r, (255, 255, 255) if ch == 'W' else col)
+        # firebox
+        for y in range(22, 32):
+            for x in range(3, 19): px(a, x, y, (0, 0, 0))
+        for x in range(4, 18):
+            hump = 5.6 - 0.07 * (x - 10.5) ** 2 + 1.3 * math.cos((x - 10.5) * 1.55)
+            h = hump + sum(A * math.sin(2 * math.pi * n * f / NF + p) for A, n, p in waves[x]) * .75
+            h = max(1.5, min(8, h))
+            for k in range(int(round(h))):
+                # pale core only in the heart of each flame tongue, amber at the edges and tips
+                core = h - 3.2 - 0.05 * (x - 10.5) ** 2 + math.sin(2 * math.pi * 3 * f / NF + x * 1.7)
+                px(a, x, 29 - k, PALE if k < core * .55 else GOLDEN if k < core * 1.3 else AMBER)
+        for x, t0 in sparks:
+            k = (f - t0) % NF
+            if k < 8: px(a, x, 24 - k // 3, GOLDEN)
+        for x in range(4, 18): px(a, x, 30, WOOD)
+        for x in range(4, 18): px(a, x, 31, WOOD if x % 4 else (0, 0, 0))
+        fr.append(a)
+    return fr
+
+JOBS = [('fireplace', fireplace, 120), ('santa_presents', santa_presents, 110), ('nutcracker_ballet', nutcracker_ballet, 110), ('shelf_elf', shelf_elf, 110), ('santas_dog', santas_dog, 110), ('christmas_dog', christmas_dog, 110)]
 only = sys.argv[1:]
 for name, fn, dur in JOBS:
     if only and name not in only: continue
