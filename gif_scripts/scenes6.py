@@ -268,7 +268,103 @@ def nutcracker_ballet():
         fr.append(a)
     return fr
 
-JOBS = [('nutcracker_ballet', nutcracker_ballet, 110), ('shelf_elf', shelf_elf, 110), ('santas_dog', santas_dog, 110), ('christmas_dog', christmas_dog, 110)]
+# ================= Santa puts presents under the tree =================
+SIDE_SANTA = ["...DDD....", "..DDDDD...", ".WDDDDDD..", ".WWWWWWW..", "...SSKSS..", "...SSSSSP.", "...WWWWW..", "...WWWWW..",   # 11-18
+              "..DDWWWW..", ".DDDDWWDD.", ".DDDDDDDD.", ".DDDDDDDD.", ".KKKKKYYK.", ".DDDDDDDD.", ".WWWWWWWW."]                  # 19-25
+# tree centred on col 14, so it spreads across the centre bar into the left panes: row -> half width
+TREE = {3: 0, 4: 1, 5: 2, 6: 3, 7: 2, 8: 4, 9: 5, 11: 4, 12: 5, 13: 6, 14: 7, 15: 5, 16: 6, 17: 7, 18: 8, 19: 6, 20: 7, 21: 8, 22: 9, 23: 9}
+BULBS = [(13, 5), (15, 6), (12, 8), (16, 9), (14, 8), (9, 9), (13, 11), (16, 12), (9, 13), (12, 13), (19, 13), (15, 14), (8, 14), (17, 16), (13, 16),
+         (9, 16), (20, 17), (7, 18), (12, 18), (15, 18), (18, 18), (9, 20), (14, 20), (17, 20), (20, 21), (7, 22), (12, 22), (16, 22), (19, 23), (9, 23)]
+# final col, width, height, paper, ribbon, ribbon columns
+GIFTS = [(18, 4, 4, 'T', 'Y', (2,)), (14, 3, 3, 'W', 'D', (1,)), (8, 5, 4, 'Y', 'D', (1, 4))]
+
+def santa_presents():
+    # (start, walk frames, stop col): in, crouch 5, out again; the third time he stays to celebrate
+    TRIPS = [(0, 13, 9), (31, 10, 5), (56, 6, -1)]
+    CHEER, EXIT, FADE, NF = 67, 101, 109, 118
+    fr = []
+    pal = {**PAL3, 'G': (0, 165, 45), 'C': (0, 220, 255)}
+    Rr = random.Random(4)
+    gone = {(x, y): Rr.randrange(FADE, NF - 1) for x in range(W) for y in range(32)}
+    for f in range(NF):
+        a = np.zeros((32, W, 3)); a[:] = (15, 55, 175)
+        def put(x, y, ch): px(a, x, y, pal[ch])
+        cheer = CHEER <= f < EXIT
+        c = f - CHEER                                      # 0-3 stands up, 4-12 admires the tree, 13-23 laughs, 24-33 waves
+        laugh, wave = cheer and 13 <= c < 24, cheer and c >= 24
+        glow = 25 - (c - 3) * 2.6 if cheer else 99          # light runs up the tree while he looks at it
+        for i, (x, y) in enumerate([(0, 4), (2, 5), (4, 5), (6, 4), (8, 3)]): put(x, y, 'DYJW'[(i + f // 6) % 4])
+        for x in (1, 5):                                   # stockings
+            put(x, 6, 'W'); put(x + 1, 6, 'W')
+            for y in (7, 8): put(x, y, 'D'); put(x + 1, y, 'D')
+            for dx in range(3): put(x + dx, 9, 'D')
+        for y in (29, 30, 31):
+            for x in range(W): put(x, y, 'B')
+        for y in range(24, 29):
+            for x in (13, 14, 15): put(x, y, 'H')
+        for y, h in TREE.items():
+            for x in range(14 - h, 15 + h): put(x, y, 'G')
+        for i, (x, y) in enumerate(BULBS):
+            if cheer and abs(y - glow) < 3: put(x, y, 'W')
+            elif cheer and y > glow: put(x, y, 'DYCT'[(i + c // 5) % 4])
+            elif (i + f // 5) % 4: put(x, y, 'DYCT'[i % 4])
+        for x, y in ((14, 1), (13, 2), (14, 2), (15, 2), (14, 3)): put(x, y, 'W' if cheer and 11 <= c < 16 else 'Y')
+        trip = sum(f >= t0 for t0, _, _ in TRIPS) - 1
+        t0, n, stop = TRIPS[trip]; t = f - t0
+        crouch, left = 0, False
+        if t < n: sx = round(-10 + (stop + 10) * t / n)
+        elif t < n + 5: sx, crouch = stop, 2
+        elif trip < 2: sx, left = round(stop - (stop + 10) * (t - n - 4) / n), True
+        elif f >= EXIT: sx, left = round(stop - (f - EXIT + 1) * 1.5), True
+        else: sx, crouch = stop, 1 if c < 2 else 0
+        def gift(i, x, bot):
+            _, w, h, c1, c2, rib = GIFTS[i]
+            for yy in range(h):
+                for xx in range(w):
+                    k = (x + xx) % W, bot - yy
+                    if f >= FADE and f >= gone[k]: continue
+                    put(x + xx, bot - yy, 'W' if f >= FADE and f == gone[k] - 1 else c2 if xx in rib or yy == h - 1 else c1)
+        for i in range(3):                                 # presents already under the tree sit behind Santa
+            if i < trip or (i == trip and t >= n + 4): gift(i, GIFTS[i][0], 28)
+        def b(x, y, ch): put(sx + (9 - x if left else x), y, ch)
+        walking = t < n or left
+        st = (f // 2) % 2 if walking else 0
+        nod = (0, 1, 1, 0, 1, 1, 0, 0, 1, 0, 0)[c - 13] if laugh else 0
+        for i, row in enumerate(SIDE_SANTA):
+            for x, ch in enumerate(row):
+                if ch != '.' and not (i < 8 and nod): b(x, 11 + i + crouch, ch)
+        if nod:                                            # head and beard sink into the shoulders on each 'ho'
+            for i, row in enumerate(SIDE_SANTA[:8]):
+                for x, ch in enumerate(row):
+                    if ch != '.': b(x, 12 + i, ch)
+        if laugh or wave:                                  # turns to face us
+            for x, ch in enumerate('SKSSKS'): b(2 + x, 15 + nod, ch)
+            for x, ch in enumerate('PSPPSP'): b(2 + x, 16 + nod, ch)
+            for x in (2, 8): b(x, 17 + nod, 'W')
+            if wave and c in (29, 30): b(6, 15, 'S')
+        for y in range(26 + crouch, 28):
+            for x in (2 + st, 3 + st, 6 - st, 7 - st): b(x, y, 'D')
+        for x in (2 + st, 3 + st, 4 + st, 6 - st, 7 - st, 8 - st): b(x, 28, 'H')
+        if laugh:                                          # hands on a jiggling belly
+            b(3, 22 - nod, 'W'); b(6, 22 - nod, 'W')
+            if nod: b(4, 18, 'D'); b(5, 18, 'D'); b(9, 22, 'D'); b(9, 23, 'K')
+        elif wave:                                         # relaxed wave: up, side to side, down
+            k = c - 24
+            if k in (0, 9): b(9, 21, 'D'); b(9, 20, 'W')
+            else:
+                lean = (0, 0, 1, 1, 0, -1, -1, 0, 0, 0)[k]
+                for y in (18, 19, 20): b(9, y, 'D')
+                b(9 + lean, 17, 'D'); b(9 + lean, 16, 'W'); b(9 + lean, 15, 'W'); b(9 + lean, 14, 'W')
+            b(4, 18, 'D'); b(5, 18, 'D')
+        elif cheer and 5 <= c < 12: b(8, 19, 'D'); b(8, 18, 'W')       # hand to his chin
+        elif left: b(8, 22, 'D'); b(9, 23, 'J')
+        else: b(9, 21 + crouch, 'W'); b(9, 22 + crouch, 'J')
+        if t < n: gift(trip, sx + 9, 23)
+        elif t < n + 4: gift(trip, GIFTS[trip][0], min(28, 25 + (t - n) * 2))
+        fr.append(a)
+    return fr
+
+JOBS = [('santa_presents', santa_presents, 110), ('nutcracker_ballet', nutcracker_ballet, 110), ('shelf_elf', shelf_elf, 110), ('santas_dog', santas_dog, 110), ('christmas_dog', christmas_dog, 110)]
 only = sys.argv[1:]
 for name, fn, dur in JOBS:
     if only and name not in only: continue

@@ -6,11 +6,6 @@
 "n": "Advent panes"
 },
 {
-"f": "aurora.gif",
-"s": 43390,
-"n": "Aurora"
-},
-{
 "f": "bauble.gif",
 "s": 13498,
 "n": "Bauble"
@@ -174,6 +169,11 @@
 "f": "santa_chimney.gif",
 "s": 12431,
 "n": "Santa chimney"
+},
+{
+"f": "santa_presents.gif",
+"s": 14307,
+"n": "Santa’s presents"
 },
 {
 "f": "santas_dog.gif",
