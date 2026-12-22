@@ -1,5 +1,7 @@
 # Changelog
 
+- **2026.12.22.1** – Extra show: a second set you can slot in with ★ Play next
+
 - **2026.12.20.15** – Library shows '↻ Update available' when an animation has been changed
 
 - **2026.12.20.14** – Show: set the order with ▲▼, separate Save show and Start show; schedule rebuilt so it always matches the saved show

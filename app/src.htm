@@ -143,6 +143,11 @@ a{color:var(--gold)}
       <div class="muted" id="liveTxt" style="font-size:13.5px;margin-bottom:10px">See what the window is showing right now.</div>
       <button class="btn ghost" id="liveGo">▶ Watch</button></div>
   </div>
+  <div class="card" id="xCard" style="display:none;padding:12px">
+    <div class="row" style="gap:10px"><div style="flex:1"><div style="font-weight:650">Extra show</div>
+      <div class="muted" id="xTxt" style="font-size:13px">Slots in after the current animation, then the main show carries on.</div></div>
+      <button class="btn" id="xGo" style="flex:none">★ Play next</button></div>
+  </div>
   <h2>Animations <span><button class="lnk" id="libGo">📚 Library</button> <button class="lnk" data-go="create">+ New</button></span></h2>
   <div class="grid" id="scenes"></div>
   <h2>Effects <button class="lnk" id="addFx2">+ Add</button></h2>
@@ -199,6 +204,15 @@ a{color:var(--gold)}
     <button class="btn full" id="showGo" style="margin-top:14px">Save show</button>
     <div class="row" style="margin-top:8px;gap:8px"><button class="btn ghost" id="showStart" style="flex:1">▶ Start show</button><button class="btn ghost" id="showStop" style="flex:1">■ Stop show</button></div>
     <div id="showPlan" class="muted" style="display:none;margin-top:10px;font-size:13.5px;line-height:1.6"></div>
+  </div>
+  <h2>Extra show</h2>
+  <div class="card">
+    <p class="muted" style="margin:0 0 10px">A second set you can slot in on demand (★ Play next on the Play tab). It starts when the current animation finishes, plays this set, then the main show continues with its next animation.</p>
+    <div class="list" id="show2List"></div>
+    <div class="row" style="margin-top:12px"><span class="lab">Play the set</span>
+      <div class="seg" id="x2Seg" style="flex:1"><button data-x="1" class="on">Once</button><button data-x="2">Twice</button><button data-x="3">3×</button><button data-x="5">5×</button></div></div>
+    <button class="btn full" id="show2Go" style="margin-top:14px">Save extra show</button>
+    <div id="show2Plan" class="muted" style="display:none;margin-top:10px;font-size:13.5px;line-height:1.6"></div>
   </div>
   <h2>Schedule</h2>
   <div class="card" id="schedCard">
@@ -457,9 +471,8 @@ async function gifLength(f){ // total play time of one loop of a GIF, in ms (rea
     if(!frames)throw 0;GIFLEN[f]=ms;return ms}catch(e){await sleep(600)}}
   return 0}
 document.querySelectorAll('#durSeg button').forEach(b=>b.onclick=()=>{showDur=+b.dataset.d;document.querySelectorAll('#durSeg button').forEach(x=>x.classList.toggle('on',x===b))});
-function buildShow(){
-  const box=$('showList');box.innerHTML='';
-  const saved=CFG.show||[],sel=new Set(saved),all=[];
+function buildList(box,saved){
+  box.innerHTML='';const sel=new Set(saved),all=[];
   [['scenes','Animation'],['effects','Effect']].forEach(([type,lbl])=>CFG[type].forEach(it=>all.push({key:type+':'+(it.f||it.n),it,type,lbl})));
   all.sort((a,b)=>{const ia=saved.indexOf(a.key),ib=saved.indexOf(b.key);return (ia<0?1e9:ia)-(ib<0?1e9:ib)}); // saved order first
   all.forEach(({key,it,type,lbl})=>{
@@ -470,6 +483,10 @@ function buildShow(){
       else if(d.nextElementSibling)box.insertBefore(d.nextElementSibling,d)});
     box.appendChild(d);
   });
+}
+function buildShow(){
+  buildList($('showList'),CFG.show||[]);buildList($('show2List'),CFG.show2||[]);
+  const x=CFG.show2x||1;$('x2Seg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.x===x));
   loadPresets().then(loadSchedule);
 }
 function freeId(used){for(let i=1;i<250;i++)if(!PRESETS[i]&&!used.has(i))return i;return 249}
@@ -478,6 +495,21 @@ async function waitPreset(id,name,ms=5000){ // WLED writes presets in the backgr
   while(Date.now()-t0<ms){await sleep(400);
     try{const P=await (await fetch(base+'/presets.json',{cache:'no-store'})).json();if(P[id]&&P[id].n===name){PRESETS=P;return true}}catch(e){}}
   return false}
+// Turn ticked keys into WLED presets (one per item) inside P; returns ids + durations for a playlist.
+async function buildItems(keys,P,prefix,btn){
+  const free=()=>{for(let i=1;i<250;i++)if(!P[i])return i;throw new Error('full')};
+  const ids=[],durs=[],skipped=[],unsure=[],plan=[];
+  for(const k of keys){
+    const type=k.slice(0,k.indexOf(':')),key=k.slice(k.indexOf(':')+1);
+    const it=CFG[type].find(x=>(x.f||x.n)===key);if(!it)continue;
+    const st=stateFor(it,type);if(st.seg[0].fx<0){skipped.push(it.n);continue}
+    st.seg[0].frz=false;if(type==='effects')st.seg[0].n='';
+    const id=free();P[id]={n:prefix+it.n,...st};ids.push(id);
+    let d=showDur*10;if(type==='scenes'&&showLoops){btn.textContent='Timing '+it.n+'…';const ms=await gifLength(it.f);d=ms?Math.max(20,Math.ceil(ms*showLoops/100)):80*showLoops;if(!ms)unsure.push(it.n)}
+    plan.push(it.n+' · '+(d/10).toFixed(1)+'s');durs.push(d);
+  }
+  return{ids,durs,skipped,unsure,plan,free};
+}
 $('showGo').onclick=async()=>{
   const keys=[...document.querySelectorAll('#showList input:checked')].map(c=>c.value);
   if(keys.length<2)return toast('Tick at least two');
@@ -488,18 +520,7 @@ $('showGo').onclick=async()=>{
     if(!P||typeof P!=='object')P={};
     for(const k of Object.keys(P))if(P[k]&&P[k].n&&(/^Show · /.test(P[k].n)||P[k].n==='Xmas show'))delete P[k];
     if(!P['0'])P['0']={};
-    const free=()=>{for(let i=1;i<250;i++)if(!P[i])return i;throw new Error('full')};
-    const ids=[],durs=[],skipped=[],unsure=[],plan=[];
-    for(const k of keys){
-      const type=k.slice(0,k.indexOf(':')),key=k.slice(k.indexOf(':')+1);
-      const it=CFG[type].find(x=>(x.f||x.n)===key);if(!it)continue;
-      const st=stateFor(it,type);if(st.seg[0].fx<0){skipped.push(it.n);continue}
-      st.seg[0].frz=false;if(type==='effects')st.seg[0].n='';
-      const id=free();P[id]={n:'Show · '+it.n,...st};ids.push(id);
-      let d=showDur*10;if(type==='scenes'&&showLoops){btn.textContent='Timing '+it.n+'…';const ms=await gifLength(it.f);d=ms?Math.max(20,Math.ceil(ms*showLoops/100)):80*showLoops;if(!ms)unsure.push(it.n)}
-      plan.push(it.n+' · '+(d/10).toFixed(1)+'s');
-      durs.push(d);
-    }
+    const {ids,durs,skipped,unsure,plan,free}=await buildItems(keys,P,'Show · ',btn);
     if(ids.length<2)throw new Error('few');
     const pl=free();P[pl]={n:'Xmas show',on:true,playlist:{ps:ids,dur:durs,transition:ids.map(()=>0),repeat:0,end:0}};
     btn.textContent='Saving…';
@@ -516,11 +537,65 @@ $('showGo').onclick=async()=>{
   }catch(e){toast('Couldn’t set up the show ('+e.message+')')}
   btn.disabled=false;btn.textContent='Save show';
 };
+$('x2Seg').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('x2Seg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
+$('show2Go').onclick=async()=>{
+  const keys=[...document.querySelectorAll('#show2List input:checked')].map(c=>c.value);
+  if(!keys.length)return toast('Tick at least one');
+  const x=+(($('x2Seg').querySelector('.on')||{}).dataset||{}).x||1;
+  const btn=$('show2Go');btn.disabled=true;btn.textContent='Saving…';
+  try{
+    let P={};try{P=await (await fetch(base+'/presets.json',{cache:'no-store'})).json()}catch(e){}
+    if(!P||typeof P!=='object')P={};
+    for(const k of Object.keys(P))if(P[k]&&P[k].n&&(/^Extra · /.test(P[k].n)||P[k].n==='Extra show'))delete P[k];
+    if(!P['0'])P['0']={};
+    const {ids,durs,skipped,plan,free}=await buildItems(keys,P,'Extra · ',btn);
+    if(!ids.length)throw new Error('nothing playable');
+    const pl=free();P[pl]={n:'Extra show',on:true,playlist:{ps:ids,dur:durs,transition:ids.map(()=>0),repeat:x,end:0}};
+    await upload('presets.json',new Blob([JSON.stringify(P)],{type:'application/json'}));await sleep(800);
+    const chk=await (await fetch(base+'/presets.json',{cache:'no-store'})).json();if(!chk[pl]||!chk[pl].playlist)throw new Error('not saved');
+    PRESETS=chk;CFG.show2=keys;CFG.show2x=x;await saveCfg();
+    $('show2Plan').innerHTML='<b>Extra show</b> ('+(x===1?'once':x+'×')+')<br>'+plan.map(esc).join('<br>');$('show2Plan').style.display='block';
+    toast('Extra show saved'+(skipped.length?' (skipped: '+skipped.join(', ')+')':''),4000);updXCard();loadPresets();
+  }catch(e){toast('Couldn’t save the extra show ('+e.message+')',6000)}
+  btn.disabled=false;btn.textContent='Save extra show';
+};
+// ★ Play next: wait for the current main-show item to finish, then play the extra set x times,
+// then the rest of the main show from its next item; after that the main show loops as normal.
+let XWAIT=null;
+function updXCard(){const has=Object.values(PRESETS||{}).some(p=>p&&p.n==='Extra show');$('xCard').style.display=has?'block':'none'}
+function xStatus(t){$('xTxt').textContent=t}
+$('xGo').onclick=async()=>{
+  if(XWAIT){XWAIT.cancel=true;XWAIT=null;$('xGo').textContent='★ Play next';xStatus('Cancelled.');return}
+  await loadPresets();
+  const xid=Object.keys(PRESETS).find(k=>PRESETS[k]&&PRESETS[k].n==='Extra show');if(!xid)return toast('Save the extra show first (Show tab)');
+  const X=PRESETS[xid].playlist,reps=Math.max(1,X.repeat||1);
+  const xs=[],xd=[];for(let r=0;r<reps;r++){xs.push(...X.ps);xd.push(...X.dur)}
+  let st;try{st=await api('/json/state')}catch(e){return toast('Can’t reach the lights')}
+  const mainId=st.pl>0?st.pl:-1,main=mainId>0&&PRESETS[mainId]&&PRESETS[mainId].playlist;
+  if(!main){ // no show running: just play the extra set, then go back to what was on
+    await send({on:true,playlist:{ps:xs,dur:xd,transition:xs.map(()=>0),repeat:1,end:st.ps>0?st.ps:0}},'Extra show playing');xStatus('Playing now.');return}
+  const cur=st.ps,name=((PRESETS[cur]||{}).n||'current item').replace(/^Show · /,'');
+  const W=XWAIT={cancel:false};$('xGo').textContent='Cancel';
+  xStatus('Starts after “'+name+'” finishes. Keep the app open…');
+  const t0=Date.now(),maxWait=(Math.max(...main.dur)/10+5)*1000;
+  while(!W.cancel){
+    await sleep(250);let s2;try{s2=await api('/json/state')}catch(e){continue}
+    if(s2.pl!==mainId){xStatus('The main show stopped, so nothing was added.');break}
+    if(s2.ps!==cur){
+      const j=main.ps.indexOf(s2.ps);const from=j<0?0:j;
+      const ps=[...xs,...main.ps.slice(from)],dur=[...xd,...main.dur.slice(from)];
+      await send({playlist:{ps,dur,transition:ps.map(()=>0),repeat:1,end:mainId}},'Extra show playing ✨');
+      xStatus('Playing now – then back to “'+((PRESETS[main.ps[from]]||{}).n||'').replace(/^Show · /,'')+'”.');break}
+    if(Date.now()-t0>maxWait){xStatus('Couldn’t tell when the current item ended, so nothing was added.');break}
+  }
+  if(XWAIT===W)XWAIT=null;$('xGo').textContent='★ Play next';
+};
 $('showStart').onclick=async()=>{await loadPresets();const id=Object.keys(PRESETS).find(k=>PRESETS[k]&&PRESETS[k].n==='Xmas show');
   if(!id)return toast('Save the show first');send({ps:+id},'Show started ✨')};
 $('showStop')&&($('showStop').onclick=()=>send({playlist:{},on:true},'Show stopped'));
 async function loadPresets(){
   try{PRESETS=await (await fetch(base+'/presets.json',{cache:'no-store'})).json()}catch(e){PRESETS={}}
+  updXCard();
   const box=$('presets');if(!box)return;box.innerHTML='';
   const ids=Object.keys(PRESETS).filter(k=>k!=='0'&&PRESETS[k]&&PRESETS[k].n).sort((a,b)=>a-b);
   if(!ids.length){box.innerHTML='<div class="muted">Nothing saved yet.</div>';return}

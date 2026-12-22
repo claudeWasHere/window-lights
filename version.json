@@ -1,9 +1,9 @@
 {
- "v": 16,
+ "v": 17,
  "files": {
   "lights.htm": "app/lights.htm",
   "live.htm": "app/live.htm"
  },
- "ver": "2026.12.20.15",
- "notes": "Library shows '\u21bb Update available' when an animation has been changed"
+ "ver": "2026.12.22.1",
+ "notes": "Extra show: a second set you can slot in with \u2605 Play next"
 }
