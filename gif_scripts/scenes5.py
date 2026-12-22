@@ -260,8 +260,78 @@ def fireworks_29():
         fr.append(a)
     return fr
 
+# ================= 5. grinning elf (original character) =================
+SKIN, CHEEK, HAT, TRIM, GOLD = (255, 185, 135), (255, 110, 130), (40, 200, 70), (255, 255, 255), (255, 200, 40)
+MOUTH, TEETH = (210, 10, 30), (255, 255, 255)
+# mouth stages, rows 18..22, cols 4..17 (14 wide; cols 10-11 sit behind the centre bar)
+#   M = lip, T = teeth, o = open mouth (dark)
+GRIN = [   # rows 19..23, cols 4..17
+ [".M..........M.", "..MM......MM..", "....MMMMMM....", "..............", ".............."],   # 0 gentle smile
+ ["M............M", ".MM........MM.", "..MMMMMMMMMM..", "..............", ".............."],   # 1 wider
+ ["M............M", "MMMMMMMMMMMMMM", ".MTTTTTTTTTTM.", "..MMMMMMMMMM..", ".............."],   # 2 opening
+ ["M............M", "MMMMMMMMMMMMMM", ".MTTTTTTTTTTM.", "..MTTTTTTTTM..", "...MMMMMMMM..."],   # 3 big toothy grin
+]
+def grinning_elf():
+    stage = [0] * 14 + [1, 1, 2, 2] + [3] * 34 + [2, 2, 1, 1] + [0] * 14
+    NF = len(stage)
+    snow = falling(NF, 22, 8)
+    fr = []
+    for f in range(NF):
+        g = stage[f]
+        big = g == 3
+        wig = 1 if big and (f // 3) % 2 else 0                      # ears wiggle while grinning
+        jing = (0, 1, 0, -1)[(f // 2) % 4] if big else 0              # bell jingles
+        blink = f in (40, 41)
+        a = frame_from(np.tile(np.array(XRED, float), (NC, 1)))
+        for x, y in snow(f): px(a, x, y, (255, 255, 255))
+        cols = np.full((NC, 3), -1.0)
+        fy = 750.0
+        face = ((X / 275) ** 2 + ((Y - fy) / 335) ** 2) <= 1
+        # ears: pointed triangles, base on the side of the face, tip up and out
+        def tri(px_, py_, A, B, C):
+            def side(P, Q): return (px_ - Q[0]) * (P[1] - Q[1]) - (P[0] - Q[0]) * (py_ - Q[1])
+            d1, d2, d3 = side(A, B), side(B, C), side(C, A)
+            return ~(((d1 < 0) | (d2 < 0) | (d3 < 0)) & ((d1 > 0) | (d2 > 0) | (d3 > 0)))
+        for sg in (-1, 1):
+            cols[tri(X, Y, (sg * 230, 660), (sg * 240, 870), (sg * 395, 990 + wig * 45))] = SKIN
+        cols[face] = SKIN
+        # hat: centred cone, tip flops over to the right with a gold bell
+        t = (Y - 1180) / (1640 - 1180)
+        cols[(Y >= 1180) & (Y <= 1640) & (np.abs(X) <= 290 * (1 - t) + 12)] = HAT
+        bx_, by_ = 175 + jing * 20, 1450 - abs(jing) * 10
+        fl = (X > 0) & (X < bx_) & (np.abs(Y - (1600 + (by_ - 1600) * X / bx_)) < 40)
+        cols[fl] = HAT
+        cols[(Y > 1150) & (Y < 1260) & (np.abs(X) < 300)] = TRIM
+        cols[((X - bx_) / 45) ** 2 + ((Y - by_) / 50) ** 2 <= 1] = GOLD
+        # tunic + zigzag collar on the sill panes
+        tun = (Y < 360) & ~face
+        cols[tun] = HAT
+        cols[tun & (Y > 300) & ((RX % 3) != 1)] = TRIM
+        m = cols[:, 0] >= 0
+        a2 = frame_from(np.where(m[:, None], cols, 0))
+        for i in np.where(m)[0]: a[RY[i], RX[i]] = a2[RY[i], RX[i]]
+        # eyes (2x2 with a glint), blink = a line
+        for ex in (6, 14):
+            if blink:
+                px(a, ex, 15, (40, 20, 10)); px(a, ex + 1, 15, (40, 20, 10))
+                px(a, ex, 14, SKIN); px(a, ex + 1, 14, SKIN)
+            else:
+                for dx in (0, 1):
+                    for dy in (0, 1): px(a, ex + dx, 14 + dy, (0, 0, 0))
+                px(a, ex + 1, 14, (255, 255, 255))
+        for cx_ in (4, 17): px(a, cx_, 17, CHEEK)
+        if big:
+            for cx_ in (5, 16): px(a, cx_, 17, CHEEK)
+        pal = {'M': MOUTH, 'T': TEETH, 'o': (0, 0, 0)}
+        for r, row in enumerate(GRIN[g]):
+            for c, ch in enumerate(row):
+                if ch in pal: px(a, 4 + c, 19 + r, pal[ch])
+        for bx in (9, 12): px(a, bx, 30, GOLD)
+        fr.append(a)
+    return fr
+
 JOBS = [('merry_christmas', merry_christmas, 100), ('happy_birthday_steph', happy_birthday_steph, 90),
-        ('birthday_cake', birthday_cake, 120), ('fireworks_29', fireworks_29, 100)]
+        ('birthday_cake', birthday_cake, 120), ('fireworks_29', fireworks_29, 100), ('grinning_elf', grinning_elf, 110)]
 only = sys.argv[1:]
 for name, fn, dur in JOBS:
     if only and name not in only: continue
