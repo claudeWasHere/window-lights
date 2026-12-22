@@ -26,6 +26,11 @@
 "n": "Bells"
 },
 {
+"f": "birthday_cake.gif",
+"s": 8612,
+"n": "Birthday cake"
+},
+{
 "f": "candle.gif",
 "s": 12261,
 "n": "Candle"
@@ -54,6 +59,11 @@
 "f": "fireplace.gif",
 "s": 20643,
 "n": "Fireplace"
+},
+{
+"f": "fireworks_29.gif",
+"s": 17644,
+"n": "29 fireworks"
 },
 {
 "f": "fx_candy_spiral.gif",
@@ -96,6 +106,11 @@
 "n": "Glitter"
 },
 {
+"f": "happy_birthday_steph.gif",
+"s": 18654,
+"n": "Happy Birthday Steph"
+},
+{
 "f": "hohoho.gif",
 "s": 1390,
 "n": "Hohoho"
@@ -109,6 +124,11 @@
 "f": "light_string.gif",
 "s": 3989,
 "n": "Light string"
+},
+{
+"f": "merry_christmas.gif",
+"s": 16285,
+"n": "Merry Christmas"
 },
 {
 "f": "new_year.gif",
