@@ -405,7 +405,140 @@ def fireplace():
         fr.append(a)
     return fr
 
-JOBS = [('fireplace', fireplace, 120), ('santa_presents', santa_presents, 110), ('nutcracker_ballet', nutcracker_ballet, 110), ('shelf_elf', shelf_elf, 110), ('santas_dog', santas_dog, 110), ('christmas_dog', christmas_dog, 110)]
+# ================= Snow globe (redo): round globe in the lower panes, base on the sill, gets a shake =================
+def snow_globe():
+    NF, fr = 100, []
+    CX, CY, RAD = 0, 762, 372
+    XY = {(int(c), int(r)): (float(x), float(y)) for x, y, r, c in zip(X, Y, RY, RX)}
+    dist = {k: math.hypot(x - CX, y - CY) for k, (x, y) in XY.items()}
+    HOUSE = {14: (5, 6), 15: (4, 7), 16: (3, 8), 17: (3, 8)}                         # roof rows
+    PINE = {13: (15, 15), 14: (14, 16), 15: (14, 16), 16: (13, 17), 17: (14, 16), 18: (13, 17), 19: (13, 17), 20: (12, 18), 21: (12, 18)}
+    Rr = random.Random(9)
+    flakes = [(Rr.uniform(2, 19), Rr.uniform(2, 19), Rr.uniform(11, 20), Rr.uniform(.12, .3), Rr.uniform(0, 6.28), Rr.uniform(3, 12)) for _ in range(46)]
+    stars = [(3, 5), (7, 3), (5, 8), (14, 2), (17, 5), (20, 7), (13, 7), (1, 8)]
+    for f in range(NF):
+        a = np.zeros((32, W, 3))
+        def put(x, y, c): px(a, x, y, c)
+        def inside(x, y): return dist.get((int(round(x)), int(round(y))), 999) < RAD - 28
+        for (x, y), d in dist.items():
+            if d < RAD and 11 <= y <= 26: a[y, x] = (15, 75, 200)
+        def ip(x, y, c):
+            if inside(x, y): put(x, y, c)
+        for x in range(W):                                    # snowy hill
+            for y in range(23 if 2 < x < 19 else 24, 27): ip(x, y, (255, 255, 255))
+        settled = f < 6 or f >= 78                            # snow lies on the roof and branches until it is shaken off
+        for y, (x0, x1) in PINE.items():
+            for x in range(x0, x1 + 1): ip(x, y, (0, 185, 70))
+            if settled and y in (13, 16, 20): ip(x0, y, (255, 255, 255)); ip(x1, y, (255, 255, 255)); ip(x0 + 1, y, (255, 255, 255))
+        ip(15, 22, (190, 100, 20))
+        for i, (x, y) in enumerate([(15, 15), (14, 18), (16, 19), (13, 21), (17, 21), (15, 17)]):
+            ip(x, y, [(255, 220, 60), (255, 120, 170), (120, 225, 255)][(i + f // 10) % 3])
+        for y in range(18, 23):
+            for x in range(4, 8): ip(x, y, (255, 150, 80))
+        for y, (x0, x1) in HOUSE.items():
+            for x in range(x0, x1 + 1): ip(x, y, (255, 255, 255) if settled and y < 17 else (205, 70, 120))
+        ip(8, 14, (205, 130, 90)); ip(8, 15, (205, 130, 90))
+        glow = (255, 235, 110) if f % 20 not in (7, 8) else (255, 205, 60)
+        for x in (4, 5):
+            for y in (19, 20): ip(x, y, glow)
+        for y in (20, 21, 22): ip(7, y, (150, 75, 0))
+        for x0, xt, yt, v, ph, t0 in flakes:                  # whirled up by the shake, then drift down
+            t = f - t0
+            if t < 0: continue
+            if t < 14:
+                k = 1 - (1 - t / 14) ** 2
+                x = x0 + (xt - x0) * k + 3 * math.sin(ph + t * .7) * (1 - k); y = 23 + (yt - 23) * k
+            else:
+                x = xt + .9 * math.sin(ph + t * .16); y = yt + (t - 14) * v
+            if y < 23: ip(x, y, (255, 255, 255))
+        for (x, y), d in dist.items():                        # glass rim with a highlight
+            if RAD - 28 <= d < RAD + 6 and 11 <= y <= 26: a[y, x] = (150, 215, 255)
+        for x, y in ((4, 14), (5, 13), (3, 15)): put(x, y, (255, 255, 255))
+        for y, x0, c in ((27, 4, (255, 195, 30)), (28, 3, (190, 100, 20)), (29, 3, (190, 100, 20)), (30, 2, (190, 100, 20)), (31, 1, (255, 195, 30))):
+            for x in range(x0, 22 - x0): put(x, y, c)
+        for x in (5, 7, 9, 12, 14, 16): put(x, 29, (255, 235, 130))
+        sh = {2: 1, 3: 1, 4: -1, 5: -1, 6: 1, 7: 1, 8: -1, 9: -1, 10: 1, 11: 1}.get(f, 0)
+        if sh:                                                # the shake: globe and base jog one LED column
+            b = np.zeros_like(a)
+            for y in range(11, 32):
+                for x in range(W):
+                    src = x - sh
+                    if src in (10, 11): src = 9 if src == 10 else 12
+                    if 0 <= src < W: b[y, x] = a[y, src]
+            a = b
+        for i, (x, y) in enumerate(stars):
+            if (f // 5 + i * 3) % 5: px(a, x, y, (255, 225, 130) if i % 2 else (190, 225, 255))
+        fr.append(a)
+    return fr
+
+# ================= Nutcracker, full window: tosses a walnut in, cracks it, salutes =================
+BIGNUT = {0: "........WW", 1: "........WW", 2: "........WW", 3: "....YYYYYY", 4: "....RRRRRR", 5: "....RRRRYY", 6: "....RRRRYY", 7: "....RRRRRR", 8: "....RRRRRR",
+          9: "...YYYYYYY", 11: "..WSSSSSSS", 12: "..WSHHHHSS", 13: "..WSWWKKSS", 14: "..WSWWKKSS", 15: "..WPPSSSNN", 16: "..WHSHHHHH", 17: "..WSSWWWWW",
+          19: "YYYYJJJJJJ", 20: "YYYYJJJJJY", 21: "JJJ.JJYYYY", 22: "JJJ.JJJJJY", 23: "JJJ.JJYYYY", 24: "YYY.JJJJJY", 25: "SSS.HHHHYY", 26: "SSS.JJJJJJ",
+          27: "....WWWWW.", 28: "....WWWWW.", 29: "....HHHHH.", 30: "....HHHHH.", 31: "...HHHHHH."}
+JAW = ["..WSSWWWWW", "...WWWWWWW", ".....WWWWW"]
+
+def nutcracker():
+    NF, fr = 96, []
+    pal = {'W': (255, 255, 255), 'Y': (255, 195, 30), 'R': (235, 55, 95), 'S': (255, 195, 145), 'H': (165, 80, 0), 'K': (0, 0, 0),
+           'P': (255, 130, 130), 'N': (255, 130, 130), 'J': (0, 180, 85)}
+    WAL = (255, 150, 0)
+    snow = falling(NF, 12, 14)
+    Rr = random.Random(3)
+    bits = [(sg * Rr.uniform(.5, 1.5), Rr.uniform(-1.3, -.2), Rr.choice([WAL, (255, 225, 130)])) for sg in (-1, 1) for _ in range(8)]
+    for f in range(NF):
+        a = np.zeros((32, W, 3)); a[:] = (15, 55, 175)
+        for x, y in snow(f): px(a, x, y, pal['W'])
+        def sym(x, y, ch):
+            if ch in pal: px(a, x, y, pal[ch]); px(a, 21 - x, y, pal[ch])
+        for y, row in BIGNUT.items():
+            for x, ch in enumerate(row): sym(x, y, ch)
+        strain = 34 <= f < 45
+        d = (min(3, (f - 14) // 2) if 14 <= f < 32 else 2 if 32 <= f < 45 else (0, 1)[(f // 3) % 2] if 56 <= f < 68 else 0)
+        for y in range(18, 18 + d):
+            for x in range(4, 10): sym(x, y, 'K')
+            sym(2, y, 'W'); sym(3, y, 'S')
+        for i, row in enumerate(JAW):
+            for x, ch in enumerate(row): sym(x, 18 + d + i, ch)
+        # eyes: follow the nut, squeeze shut while he bites, blink
+        if strain or f in (6, 7, 90, 91) or 45 <= f < 48:
+            for x in (4, 5, 6, 7): sym(x, 13, 'S'); sym(x, 14, 'K')
+        elif 18 <= f < 32:
+            for y in (13, 14):
+                for x in (4, 5, 6, 7): sym(x, y, 'W')
+                for x in (4, 5, 14, 15): px(a, x, y, pal['K'])
+        # walnut: in his hand, tossed up in an arc, held in the jaws
+        def nut(x, y):
+            for dx in (0, 1, 2):
+                for dy in (0, 1): px(a, x + dx, y + dy, WAL)
+            px(a, x + 1, y, (255, 225, 130))
+        if f < 18 or f >= 88: nut(0, 24)
+        elif f < 31:
+            t = (f - 18) / 13; nut(7 * t, 24 - 6 * t - 44 * t * (1 - t))
+        elif f < 45:
+            j = (f % 2) if strain else 0
+            for x in (7, 8, 9, 12, 13, 14):
+                for y in (18, 19): px(a, x, y, WAL if (x + y + j) % 3 else (255, 225, 130))
+        if 45 <= f < 56:                                      # crack!
+            t = f - 45
+            if t < 2:
+                for x, y in ((6, 17), (15, 17), (7, 19), (14, 19), (5, 18), (16, 18)): px(a, x, y, (255, 235, 130))
+            for vx, vy, c in bits: px(a, 10.5 + math.copysign(1.5, vx) + vx * t, 18 + vy * t + .16 * t * t, c)
+        if 70 <= f < 86:                                      # salute with the other arm
+            for y in range(21, 27):
+                for x in (19, 20, 21): px(a, x, y, (15, 55, 175))
+            up = f not in (70, 85)
+            if up:
+                for y in range(13, 21): px(a, 21, y, pal['J']); px(a, 20, y, pal['J'] if y > 14 else pal['Y'])
+                px(a, 21, 13, pal['Y'])
+                for x in (18, 19, 20): px(a, x, 12, pal['S'])
+                for x in (17, 18, 19): px(a, x, 11, pal['S'])
+            else:
+                for x in (19, 20, 21): px(a, x, 21, pal['J']); px(a, x, 20, pal['S'])
+        fr.append(a)
+    return fr
+
+JOBS = [('snow_globe', snow_globe, 110), ('nutcracker', nutcracker, 110), ('fireplace', fireplace, 120), ('santa_presents', santa_presents, 110), ('nutcracker_ballet', nutcracker_ballet, 110), ('shelf_elf', shelf_elf, 110), ('santas_dog', santas_dog, 110), ('christmas_dog', christmas_dog, 110)]
 only = sys.argv[1:]
 for name, fn, dur in JOBS:
     if only and name not in only: continue
