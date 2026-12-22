@@ -1,0 +1,127 @@
+"""Dec 2026 batch 3: Christmas puppy (Santa hat, snowflake lands on its nose, licks it off).
+Hand-drawn LED by LED on the 22x32 grid. Run: python3 gif_scripts/scenes6.py [name ...]"""
+import os as _os
+HERE = _os.path.dirname(_os.path.abspath(__file__))
+exec(open(HERE + '/scenes5.py').read().split('# ================= 1. scrolling')[0])   # px(), falling(), pack helpers
+
+PAL = {'E': (165, 75, 0), 'F': (240, 140, 45), 'C': (255, 225, 165), 'K': (0, 0, 0), 'W': (255, 255, 255),
+       'T': (255, 85, 120), 'R': (225, 0, 15), 'G': (255, 190, 0), 'N': (130, 45, 0)}
+# left half of the dog (cols 0-9, mirrored); rows 11-31
+DOG = ["..EEFFFFFF", ".EEEFFFFFF", ".EEFFFFFFC", "EEEFFFFFFC", "EEEFFFFFFC", "EEEFFFFFCC", "EEEFFFFFCC", "EEEFFFFCCC",
+       "EEEFFFCCKK", "EEEFFCCCKK", ".EEFFCCCCK", ".EEFCCCCCK", "..EFCKCCKC", "...FCCKKCC", "....FCCCCC", ".....FFCCC",
+       "...RRRRRRR", "..FRRRRRGG", "..FFFFFCGG", ".FFFFFCCCC", ".FFFFFCCCC"]
+EAR_UP = {11: "EEEEFFFFFF", 12: "EEEEFFFFFF", 18: "EE.FFFFCCC", 19: "E..FFFCCKK", 20: "...FFCCCKK",
+          21: "...FFCCCCK", 22: "...FCCCCCK", 23: "...FCKCCKC"}
+HAT = {1: (8, 13), 2: (7, 15), 3: (6, 17), 4: (5, 17), 5: (5, 16), 6: (4, 16), 7: (3, 17)}
+EYES = {'open': ["KK.", "WK.", "KK."], 'up': ["WKK", "WKK", "WWW"], 'cross': ["WWW", "WKK", "WKK"],
+        'blink': ["...", "...", "KKK"], 'happy': [".K.", "K.K", "..."]}
+
+def christmas_dog():
+    NF, fr = 90, []
+    snow = falling(NF, 14, 5)
+    for f in range(NF):
+        happy, lick = 64 <= f < 83, 57 <= f < 64
+        a = np.zeros((32, W, 3)); a[:] = (15, 55, 175)
+        for x, y in snow(f): px(a, x, y, PAL['W'])
+        def sym(x, y, ch):
+            if ch in PAL: px(a, x, y, PAL[ch]); px(a, 21 - x, y, PAL[ch])
+        flap = happy and (f // 3) % 2 == 0
+        for i, row in enumerate(DOG):
+            y = 11 + i
+            for x, ch in enumerate(EAR_UP.get(y, row) if flap else row): sym(x, y, ch)
+        # brown nose (black would vanish into the centre bar)
+        for y, xs in ((19, (8, 9)), (20, (8, 9)), (21, (9,))):
+            for x in xs: sym(x, y, 'N')
+        # hat, brim, bobbing pom-pom
+        for y, (x0, x1) in HAT.items():
+            for x in range(x0, x1 + 1): px(a, x, y, PAL['R'])
+        for y in (8, 9):
+            for x in range(2, 20): px(a, x, y, PAL['W'])
+        b = (f // 3) % 2 if happy else 0
+        for dx in range(3):
+            for dy in range(3): px(a, 18 + dx, 4 - b + dy, PAL['W'])
+        # eyes
+        e = ('blink' if f in (13, 14, 86, 87) else 'up' if 26 <= f < 37 else 'cross' if 37 <= f < 64
+             else 'happy' if happy else 'open')
+        for r, row in enumerate(EYES[e]):
+            for c, ch in enumerate(row): sym(4 + c, 15 + r, ch)
+        # tongue: panting, or licking the nose
+        if lick:
+            top = {57: 22, 58: 20, 62: 20, 63: 22}.get(f, 19)
+            for y in range(top, 25): sym(8, y, 'T'); sym(9, y, 'T')
+        elif f < 38 or f >= 64:
+            for y in range(23, 26 + (f // 3) % 2): sym(8, y, 'T'); sym(9, y, 'T')
+        # the snowflake
+        if 26 <= f < 59:
+            y = min(1 + (f - 26), 19)
+            for x in (8, 9): px(a, x, y, PAL['W'])
+            if y < 19: px(a, 9, y - 1, PAL['W'])
+        fr.append(a)
+    return fr
+
+# ================= Santa and his dog playing fetch =================
+SANTA = ["...RRRR...", "..RRRRRRW.", ".WWWWWWWW.", "..SSSSSS..", "..SKSSKS..", "..PSPPSP..", ".WWWWWWWW.", ".WWWWWWWW.",   # 11-18
+         "..WWWWWW..", ".RRWWWWRR.", "RRRRWWRRR.", "RRRRWWRRR.", "MRRRWWRRR.", "MKKKGGKKK.", ".RRRWWRRR.", ".WWWWWWWW.",   # 19-26
+         "..RR..RR..", "..BBB.BBB."]                                                                                       # 27-28
+SIDE = ["...FFFF...", "..FKFEE...", "NFFFFEE...", "FCCFFEE...", "...MMMFFFF", "...FRRRRRF", "...CRRRRRF", "...FWWWWWF",      # 19-26
+        "...FF..FF.", "...CC..CC."]                                                                                        # 27-28
+PAL2 = {**PAL, 'S': (255, 190, 135), 'P': (255, 95, 100), 'M': (30, 210, 70), 'B': (165, 75, 0), 'Y': (255, 235, 0), 'N': (130, 45, 0)}
+TAILS = ([(9, 20), (9, 21), (9, 22)], [(7, 20), (8, 21), (9, 22)])
+
+def santas_dog():
+    NF, fr = 80, []
+    snow = falling(NF, 12, 8)
+    jump = {29: 1, 30: 2, 31: 4, 32: 5, 33: 6, 34: 6, 35: 5, 36: 4, 37: 2, 4: 1, 5: 1, 10: 1, 11: 1, 72: 1, 73: 1}
+    for f in range(NF):
+        a = np.zeros((32, W, 3)); a[:] = (15, 55, 175)
+        def put(x, y, ch): px(a, x, y, PAL2[ch])
+        for i, (x, y) in enumerate([(1, 5), (8, 3), (14, 3), (19, 6), (16, 8)]):       # stars
+            if (f // 5 + i) % 4: put(x, y, 'C')
+        for y, x0, x1 in ((3, 4, 6), (4, 3, 7), (5, 3, 7), (6, 3, 7), (7, 4, 6)):         # moon
+            for x in range(x0, x1 + 1): put(x, y, 'C')
+        for x, y in snow(f): put(x, y, 'W')
+        for y in (29, 30, 31):
+            for x in range(W): put(x, y, 'W')
+        # Santa
+        laugh = 39 <= f < 54
+        for i, row in enumerate(SANTA):
+            for x, ch in enumerate(row):
+                if ch != '.': put(x, 11 + i, ch)
+        if laugh and (f // 2) % 2 == 0:
+            for x in (4, 5): put(x, 18, 'R')
+        if f in (24, 25, 70, 71):
+            for x in (3, 6): put(x, 15, 'S')
+        if f < 16 or 19 <= f < 24 or f >= 60:      # arm up
+            for y in range(17, 22): put(9, y, 'R')
+            put(9, 16, 'W'); put(9, 15, 'M'); put(8, 15, 'M'); hand = (8, 13)
+        elif f < 19:                               # wind up
+            for y in (20, 21): put(9, y, 'R')
+            put(9, 22, 'M'); hand = (8, 23)
+        else:                                      # arm down
+            for y in (21, 22): put(9, y, 'R')
+            put(9, 23, 'M'); hand = None
+        # dog
+        up = jump.get(f, 0)
+        for i, row in enumerate(SIDE):
+            for x, ch in enumerate(row):
+                if ch != '.': put(12 + x, 19 + i - up, ch)
+        for x, y in TAILS[(f // 2) % 2]: put(12 + x, y - up, 'F')
+        # ball
+        if f < 20 or f >= 66: bx, by = hand
+        elif f < 33:
+            t = (f - 20) / 13; bx = min(13, 8 + 20 * t) if t < .9 else 12; by = 13 + 3 * t - 40 * t * (1 - t)
+        elif f < 55: bx, by = 12, 22 - up
+        else:
+            t = (f - 55) / 11; bx = 12 if t < .5 else 8; by = 22 - 9 * t - 36 * t * (1 - t)
+        for dx in (0, 1):
+            for dy in (0, 1): put(int(round(bx)) + dx, int(round(by)) + dy, 'Y')
+        fr.append(a)
+    return fr
+
+JOBS = [('santas_dog', santas_dog, 110), ('christmas_dog', christmas_dog, 110)]
+only = sys.argv[1:]
+for name, fn, dur in JOBS:
+    if only and name not in only: continue
+    frs = fn()
+    save(name, frs, dur=dur, colors=24)
+    print(name, len(frs), 'frames', len(frs) * dur / 1000, 's', os.path.getsize(f'{OUT}/{name}.gif'), 'B')
