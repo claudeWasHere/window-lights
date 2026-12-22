@@ -15,7 +15,7 @@ NAMES = {
     'xmas_tree_twinkle.gif': 'Twinkling tree', 'new_year.gif': 'Happy New Year',
     'ringing_bells.gif': 'Ringing bells', 'night_stars.gif': 'Night stars',
     'merry_christmas.gif': 'Merry Christmas', 'happy_birthday_steph.gif': 'Happy Birthday Steph',
-    'shelf_elf.gif': 'Cheeky shelf elf', 'santas_dog.gif': 'Santa’s dog', 'birthday_cake.gif': 'Birthday cake', 'fireworks_29.gif': '29 fireworks',
+    'nutcracker_ballet.gif': 'Ballerina and nutcracker', 'shelf_elf.gif': 'Cheeky shelf elf', 'santas_dog.gif': 'Santa’s dog', 'birthday_cake.gif': 'Birthday cake', 'fireworks_29.gif': '29 fireworks',
     **{'sleeps_%d.gif' % n: '%d sleep%s to go' % (n, '' if n == 1 else 's') for n in range(1, 8)},
 }
 old = {}

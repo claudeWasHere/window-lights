@@ -192,7 +192,83 @@ def shelf_elf():
         fr.append(a)
     return fr
 
-JOBS = [('shelf_elf', shelf_elf, 110), ('santas_dog', santas_dog, 110), ('christmas_dog', christmas_dog, 110)]
+# ================= Pink ballerina and a nutcracker on stage =================
+NUT = ["..YYYYYY..", "..JJJJJJ..", "..YYYYYY..", ".WSKSSKSW.", ".WSSPPSSW.", ".WHHHHHHW.", "..WWWWWW..", "..WWWWWW..",      # 11-18
+       ".YDDYYDDY.", "DDDDYYDDDD", "DDDDYYDDDD", "D.DDYYDD.D", "S.KKYYKK.S"]                                                # 19-23
+HEAD = {'front': ["....HH....", "...HHHH...", "...KSSK...", "...SDDS..."], 'right': ["...HH.....", "...HHHH...", "...HHSK...", "...HSSS..."],
+        'back': ["....HH....", "...HHHH...", "...HHHH...", "...HHHH..."], 'left': [".....HH...", "...HHHH...", "...KSHH...", "...SSSH..."]}  # 12-15
+TUTU = ["....QQ....", "...QQQQ...", ".QQQQQQQQ.", "QQQQQQQQQQ"]                                                              # 18-21
+
+def nutcracker_ballet():
+    NF, fr = 84, []
+    pal = {**PAL3, 'Q': (255, 70, 160), 'L': (255, 190, 220)}
+    snow = falling(NF, 9, 21)
+    for f in range(NF):
+        a = np.zeros((32, W, 3)); a[:] = (15, 55, 175)
+        def put(x, y, ch): px(a, x, y, pal[ch])
+        for x, y in snow(f): put(x, y, 'W')
+        # curtains: deep at the sides, parted in the middle, gold fringe
+        for x in range(W):
+            d = (8, 8, 7, 7, 6, 5, 5, 4, 4, 3, 3)[min(x, 21 - x)]
+            for y in range(d): put(x, y, 'D')
+            put(x, d, 'Y')
+        for y in (29, 30, 31):
+            for x in range(W): put(x, y, 'B')
+        spin, leap, bow = 22 <= f < 54, 56 <= f < 66, f >= 70
+        # nutcracker: chomps, marches on the spot, salutes at the end
+        for i, row in enumerate(NUT):
+            for x, ch in enumerate(row):
+                if ch != '.': put(x, 11 + i, ch)
+        if (f // 3) % 2:
+            for x in range(3, 7): put(x, 17, 'K')
+        step = (f // 4) % 2 if not bow else None
+        for k, lx in enumerate((2, 6)):
+            up = 1 if step == k else 0
+            for y in range(24, 27 - up): put(lx, y, 'W'); put(lx + 1, y, 'W')
+            for y in (27 - up, 28 - up): put(lx, y, 'H'); put(lx + 1, y, 'H')
+        if bow:
+            for y in (21, 22, 23): a[y, 9] = (15, 55, 175)
+            for y in (16, 17, 18, 19): put(9, y, 'D')
+            put(9, 15, 'S'); put(8, 14, 'S')
+        # ballerina
+        k = ((f - 22) // 2) % 4
+        face = ('front', 'right', 'back', 'left')[k] if spin else 'front'
+        dy = -1 if leap else 1 if bow and 72 <= f < 81 else 0
+        def b(x, y, ch): put(12 + x, y + dy, ch)
+        for i, row in enumerate(HEAD[face]):
+            for x, ch in enumerate(row):
+                if ch != '.': b(x, 12 + i, ch)
+        if f in (10, 11):
+            for x in (3, 6): b(x, 14, 'S')
+        for x in (4, 5): b(x, 16, 'S'); b(x, 17, 'Q')
+        if spin:                                   # arms overhead
+            for x, y in ((3, 17), (2, 16), (1, 15), (1, 14), (1, 13), (2, 12), (3, 11)): b(x, y, 'S'); b(9 - x, y, 'S')
+        else:                                              # arms out, gently waving
+            w = (f // 5) % 2 if not bow else 0
+            for sg, u in ((0, w), (1, 1 - w)):
+                for x, y in ((3, 17), (2, 17), (1, 17 - u), (0, 17 - u)): b(9 - x if sg else x, y, 'S')
+        for i, row in enumerate(TUTU):
+            for x, ch in enumerate(row):
+                if ch != '.': b(x, 18 + i, ch)
+        for x in range(10):                                # frilly hem ripples as she turns
+            if (x + (k if spin else f // 6)) % 2: b(x, 22, 'L')
+            else: b(x, 21, 'L')
+        if leap:                                           # split leap
+            for x in range(0, 4): b(x, 23 + (x < 2), 'L'); b(9 - x, 23 + (x < 2), 'L')
+            b(0, 24, 'Q'); b(9, 24, 'Q')
+        elif spin:                                         # on pointe, other foot at the knee
+            for y in range(23, 28): b(4, y, 'L'); b(5, y, 'L')
+            b(4, 28, 'Q'); b(5, 28, 'Q')
+            side = k in (0, 1)
+            for x, y in ((6, 23), (7, 24), (6, 25)): b(x if side else 9 - x, y, 'L')
+        else:
+            for y in range(23, 28 - max(dy, 0)): b(3, y, 'L'); b(6, y, 'L')
+            for x in (3, 6): put(12 + x, 28, 'Q')
+            put(14, 28, 'Q'); put(19, 28, 'Q')
+        fr.append(a)
+    return fr
+
+JOBS = [('nutcracker_ballet', nutcracker_ballet, 110), ('shelf_elf', shelf_elf, 110), ('santas_dog', santas_dog, 110), ('christmas_dog', christmas_dog, 110)]
 only = sys.argv[1:]
 for name, fn, dur in JOBS:
     if only and name not in only: continue
