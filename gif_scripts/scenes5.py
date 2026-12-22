@@ -162,31 +162,49 @@ def led_xy(c, r):
     return (X[j[0]], Y[j[0]]) if len(j) else None
 
 def fireworks_29():
-    NF = 150
+    NF = 130
     Rr = random.Random(29)
-    # (launch frame, x mm, burst y mm, colour): full-window shows before and after, arch-only while "29" is up
-    shows = [(0, -200, 1350, 0), (7, 210, 1100, 3), (14, -150, 750, 2), (22, 180, 1400, 4),
-             (58, -190, 1480, 5), (70, 200, 1440, 1), (84, -160, 1500, 2),
-             (108, 190, 1300, 4), (114, -210, 900, 1), (120, 150, 650, 0), (126, -120, 1350, 3), (133, 220, 1050, 5)]
+    # (launch frame, x mm, burst y mm, colour)
+    # two to open, then the rest go off behind the "29"
+    shows = [(0, -190, 1250, 0), (7, 200, 1000, 3),
+             (44, 180, 1400, 4), (52, -200, 800, 1), (60, 150, 600, 5), (68, -150, 1350, 2),
+             (76, 210, 1000, 0), (84, -190, 550, 3), (92, 120, 1450, 1), (100, -170, 1100, 4)]
     bursts = [(t0, x, y, ci, [(Rr.uniform(0, 2 * math.pi), Rr.uniform(0.55, 1.0)) for _ in range(22)]) for t0, x, y, ci in shows]
     BIG = []
-    for g, x0, launch in ((D2, 1, 28), (D9, 13, 32)):
+    for g, x0, launch in ((D2, 1, 22), (D9, 13, 26)):
         tg = []
         for y, row in enumerate(g):
             for x, ch in enumerate(row):
                 if ch == '#':
                     p = led_xy(x0 + x, 11 + y)
                     if p: tg.append((x0 + x, 11 + y, p[0], p[1]))
-        cx = float(np.mean([t[2] for t in tg])); cy = 860.0
-        seeds = [t for t in tg if Rr.random() < 0.3]
+        xs = [t[2] for t in tg]; ys = [t[3] for t in tg]
+        cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2         # burst from the middle of the number
+        ERX, ERY = 430, 760                                                  # ...out to almost the whole window
+        reach = lambda ss: min(1.0, (1 - math.exp(-ss / 2.5)) / (1 - math.exp(-7 / 2.5)))
+        # big burst: 28 sparks in two speeds; only every other spark plants the "29"
+        sparks = [(i / 28 * 2 * math.pi + Rr.uniform(-0.08, 0.08), (Rr.uniform(0.9, 1.0) if i % 2 else Rr.uniform(0.5, 0.75)),
+                   FW[Rr.randrange(6)]) for i in range(28)]
+        # seeds: "29" pixels a spark passes over while flying outward stay lit from that moment
+        seed_t = {}
+        for ang, sp, c in sparks[::2]:
+            for q in range(0, 7 * 8):
+                s_ = q / 8
+                k = sp * reach(s_)
+                x = cx + ERX * k * math.cos(ang); y = cy + ERY * k * math.sin(ang)
+                for col, row, tx, ty in tg:
+                    if abs(tx - x) < 17 and abs(ty - y) < 22:
+                        seed_t[(col, row)] = min(seed_t.get((col, row), 99), math.ceil(s_))
         appear = []
-        for c, r, tx, ty in tg:                       # crystal growth: delay = distance to the nearest seed
-            d = min(math.hypot(c - sc, (r - sr) * 1.3) for sc, sr, _, _ in seeds)
-            appear.append((tx, ty, 0 if d == 0 else 1 + d * 1.6 + Rr.uniform(0, 1.5)))
-        sparks = [(Rr.uniform(0, 2 * math.pi), Rr.uniform(0.5, 1.0), FW[Rr.randrange(6)]) for _ in range(34)]
+        for col, row, tx, ty in tg:               # crystal growth spreads out from the seeds
+            if (col, row) in seed_t:
+                appear.append((tx, ty, seed_t[(col, row)]))
+            else:
+                d = min(t0_ + 1 + math.hypot(col - sc, (row - sr) * 1.3) * 1.5 for (sc, sr), t0_ in seed_t.items())
+                appear.append((tx, ty, d + Rr.uniform(0, 1.2)))
         BIG.append((launch, cx, cy, appear, sparks))
     RISE = 8
-    blow, after = 100, 112                                      # "29" bursts apart at 100
+    blow = 118                                                  # "29" bursts apart near the end of the loop
     fr = []
     for f in range(NF):
         a = frame_from(np.zeros((NC, 3)))
@@ -194,12 +212,11 @@ def fireworks_29():
             d2 = ((X - x) / 33.3) ** 2 + ((Y - y) / 42.9) ** 2
             i = int(np.argmin(d2))
             if d2[i] < 0.6 and not (free_only and a[RY[i], RX[i]].any()): a[RY[i], RX[i]] = c
-        up = 30 <= f < after                                    # keep the middle clear for the "29"
         for t0, bx, by, ci, parts in bursts:
             t = f - t0
             if 0 <= t < 10:
                 y = 200 + (by - 200) * t / 10
-                if not up or y > 1250: put(bx, y, (255, 230, 160)); put(bx, y - 45, (255, 140, 40), True)
+                put(bx, y, (255, 230, 160)); put(bx, y - 45, (255, 140, 40), True)
             elif 10 <= t < 26:
                 s_ = t - 10
                 Rs = random.Random(t0 * 100 + s_)
@@ -207,21 +224,26 @@ def fireworks_29():
                     r = 260 * sp * (1 - math.exp(-s_ / 4))
                     x = bx + r * math.cos(ang); y = by + r * math.sin(ang) * 1.1 - 2.2 * s_ * s_
                     if s_ > 9 and Rs.random() < (s_ - 9) / 7: continue
-                    if up and y < 1250: continue
                     put(x, y, (255, 255, 255) if s_ == 0 else FW[ci], True)
-        for launch, cx, cy, appear, sparks in BIG:
+        for launch, cx, cy, appear, sparks in BIG:     # drawn after, so the "29" sits in front
             t = f - launch
             if 0 <= t < RISE:                                   # rocket climbs from the sill
                 y = 200 + (cy - 200) * t / RISE
                 put(cx, y, (255, 235, 170)); put(cx, y - 45, (255, 140, 40))
                 continue
             s_ = t - RISE
-            if 0 <= s_ < 14:                                    # sparks fly out and fade (never come back)
+            if 0 <= s_ < 12:                                    # big burst: flash, then sparks with trails fly out and fade
+                if s_ < 2:
+                    for dx in (-33, 0, 33):
+                        for dy in (-43, 0, 43): put(cx + dx, cy + dy, (255, 255, 255))
                 Rs = random.Random(launch * 31 + s_)
                 for ang, sp, c in sparks:
-                    if s_ > 6 and Rs.random() < (s_ - 6) / 8: continue
-                    r = 380 * sp * (1 - math.exp(-s_ / 3.5))
-                    put(cx + r * math.cos(ang), cy + r * math.sin(ang) * 1.2 - 3 * s_ * s_, (255, 255, 255) if s_ < 1 else c)
+                    if s_ > 5 and Rs.random() < (s_ - 5) / 6: continue
+                    for k, back in enumerate((0, 0.6, 1.2) if s_ < 6 else (0,)):
+                        ss = max(0, s_ - back)
+                        kk = sp * reach(ss)
+                        put(cx + ERX * kk * math.cos(ang), cy + ERY * kk * math.sin(ang) - 1.5 * max(0, ss - 7) ** 2,
+                            (255, 255, 255) if s_ < 1 else (c if k < 2 else (255, 200, 120)), k > 0)
             if 0 <= s_ and f < blow:                            # digit crystallises in from seed pixels
                 Rd = random.Random(f * 7 + launch)
                 for tx, ty, d in appear:
