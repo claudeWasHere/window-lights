@@ -1,9 +1,9 @@
 {
- "v": 17,
+ "v": 18,
  "files": {
   "lights.htm": "app/lights.htm",
   "live.htm": "app/live.htm"
  },
- "ver": "2026.12.22.1",
- "notes": "Extra show: a second set you can slot in with \u2605 Play next"
+ "ver": "2026.12.24.1",
+ "notes": "Touch: draw snow, fireworks or sparkles on a full-screen window and see it live on the real one"
 }

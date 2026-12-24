@@ -1,5 +1,7 @@
 # Changelog
 
+- **2026.12.24.1** – Touch: draw snow, fireworks or sparkles on a full-screen window and see it live on the real one
+
 - **2026.12.22.1** – Extra show: a second set you can slot in with ★ Play next
 
 - **2026.12.20.15** – Library shows '↻ Update available' when an animation has been changed
