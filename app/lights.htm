@@ -829,20 +829,27 @@ async function liveStart(){
 function liveStop(){if(LIVE.ws){try{LIVE.ws.send('{"lv":false}')}catch(e){}LIVE.ws.close();LIVE.ws=null}}
 $('liveGo').onclick=()=>LIVE.ws?liveStop():liveStart();
 /* ---------- Touch: draw on a full-screen window, mirrored live to the LEDs ---------- */
-const T={on:false,mode:'snow',parts:[],ws:null,sent:null,prev:null,raf:0,lastSend:0,lastT:0,touches:new Map(),lastAct:0,http:false,httpBusy:false};
-const TC=LAYOUT.cells,TN=TC.length,TCOL=new Float32Array(TN*3);
+const T={inflight:false,inflightAt:0,bg:null,on:false,mode:'snow',parts:[],ws:null,sent:null,prev:null,raf:0,lastSend:0,lastT:0,touches:new Map(),lastAct:0,http:false,httpBusy:false};
+const TC=LAYOUT.cells,TN=TC.length,TCOL=new Float32Array(TN*3),TX=Float32Array.from(TC,c=>c[1]),TY=Float32Array.from(TC,c=>c[2]);
 function tGeom(){const cv=$('tCv'),dpr=window.devicePixelRatio||1;cv.width=Math.round(cv.clientWidth*dpr);cv.height=Math.round(cv.clientHeight*dpr);
-  const S=Math.min(cv.width/980,cv.height/1800);T.g={S,ox:cv.width/2,oy:cv.height/2+880*S,dpr}}
+  const S=Math.min(cv.width/980,cv.height/1800);T.g={S,ox:cv.width/2,oy:cv.height/2+880*S,dpr};
+  // static layer (frame + unlit LEDs) drawn once, so each frame only paints lit LEDs
+  const bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;const g=bg.getContext('2d'),{ox,oy}=T.g;
+  g.fillStyle='#000';g.fillRect(0,0,bg.width,bg.height);g.strokeStyle='#29345c';g.lineWidth=Math.max(1,3*S);g.strokeRect(ox-450*S,oy-1150*S,900*S,1150*S);
+  g.beginPath();const a=Math.acos(450/540);g.moveTo(ox-450*S,oy-1190*S);g.arc(ox,oy-1190*S,540*S,Math.PI+a,2*Math.PI-a);g.lineTo(ox+450*S,oy-1190*S);g.closePath();g.stroke();
+  g.fillStyle='#1a2038';for(let i=0;i<TN;i++){g.beginPath();g.arc(ox+TX[i]*S,oy-TY[i]*S,4*S,0,6.283);g.fill()}
+  T.bg=bg}
 const tToMM=(px,py)=>{const g=T.g;return[(px*g.dpr-g.ox)/g.S,(g.oy-py*g.dpr)/g.S]};
 function hsv(h){const f=n=>{const k=(n+h*6)%6;return 255*(1-Math.max(0,Math.min(k,4-k,1)))};return[f(5),f(3),f(1)]}
 function tSpawn(x,y,first){
   const P=T.parts,r=Math.random;
   if(T.mode==='snow'){for(let i=0;i<(first?10:4);i++)P.push({x:x+(r()-.5)*90,y:y+(r()-.5)*60,vx:(r()-.5)*40,vy:-(70+r()*90),ph:r()*6,life:0,max:30,c:[235,242,255],rad:15,kind:'snow'})}
-  else if(T.mode==='fire'){const c=hsv(r()),c2=r()<.5?[255,255,255]:hsv(r());
+  else if(T.mode==='fire'){if(P.filter(p=>p.kind==='flash'&&p.life<.1).length>=1||P.length>260)return; // limit bursts so it never bogs down
+    const c=hsv(r()),c2=r()<.5?[255,255,255]:hsv(r());
     P.push({x,y,vx:0,vy:0,life:0,max:.18,c:[255,255,255],rad:70,kind:'flash'});
-    for(let i=0;i<42;i++){const a=r()*Math.PI*2,sp=250+r()*520;P.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:0,max:1.1+r()*.8,c:i%5?c:c2,rad:15,kind:'spark'})}}
+    for(let i=0;i<30;i++){const a=r()*Math.PI*2,sp=250+r()*520;P.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:0,max:1.1+r()*.8,c:i%5?c:c2,rad:15,kind:'spark'})}}
   else{for(let i=0;i<(first?5:2);i++){const c=r()<.6?[255,200,70]:[255,255,255];P.push({x:x+(r()-.5)*120,y:y+(r()-.5)*120,vx:0,vy:0,life:0,max:.7+r()*.6,c,rad:15,kind:'spark0',tw:6+r()*8})}}
-  if(P.length>500)P.splice(0,P.length-500);
+  if(P.length>300)P.splice(0,P.length-300);
 }
 function tStep(dt){
   const P=T.parts;
@@ -854,27 +861,31 @@ function tStep(dt){
   for(const p of T.parts){
     let a=1-p.life/p.max;if(p.kind==='snow')a=Math.min(1,(p.max-p.life)*2,p.life*4);if(p.kind==='spark0')a*=.55+.45*Math.sin(p.life*p.tw*6.28);if(p.kind==='spark')a=Math.min(1,a*1.6);
     const R=p.rad*1.5,R2=R*R;
-    for(let i=0;i<TN;i++){const dx=TC[i][1]-p.x;if(dx>R||dx<-R)continue;const dy=TC[i][2]-p.y;if(dy>R||dy<-R)continue;const d2=dx*dx+dy*dy;if(d2>R2)continue;
-      const w=a*Math.max(0,1-Math.sqrt(d2)/R)*1.6;const o=i*3;TCOL[o]+=p.c[0]*w;TCOL[o+1]+=p.c[1]*w;TCOL[o+2]+=p.c[2]*w}}
+    if(a<=0.02)continue;const px=p.x,py=p.y,c0=p.c[0]*a*1.3,c1=p.c[1]*a*1.3,c2=p.c[2]*a*1.3;
+    for(let i=0;i<TN;i++){const dx=TX[i]-px;if(dx>R||dx<-R)continue;const dy=TY[i]-py;if(dy>R||dy<-R)continue;const d2=dx*dx+dy*dy;if(d2>=R2)continue;
+      const w=1-d2/R2,o=i*3;TCOL[o]+=c0*w;TCOL[o+1]+=c1*w;TCOL[o+2]+=c2*w}}
 }
 function tDraw(){
   const cv=$('tCv'),g=cv.getContext('2d'),{S,ox,oy}=T.g;
-  g.fillStyle='#000';g.fillRect(0,0,cv.width,cv.height);
-  g.strokeStyle='#29345c';g.lineWidth=Math.max(1,3*S);g.strokeRect(ox-450*S,oy-1150*S,900*S,1150*S);
-  g.beginPath();const a=Math.acos(450/540);g.moveTo(ox-450*S,oy-1190*S);g.arc(ox,oy-1190*S,540*S,Math.PI+a,2*Math.PI-a);g.lineTo(ox+450*S,oy-1190*S);g.closePath();g.stroke();
-  for(let i=0;i<TN;i++){const o=i*3,r=Math.min(255,TCOL[o]),gg=Math.min(255,TCOL[o+1]),b=Math.min(255,TCOL[o+2]),lit=r+gg+b>40;
-    g.beginPath();g.arc(ox+TC[i][1]*S,oy-TC[i][2]*S,(lit?13:4)*S,0,6.283);g.fillStyle=lit?'rgb('+(r|0)+','+(gg|0)+','+(b|0)+')':'#1a2038';g.fill()}
+  if(T.bg)g.drawImage(T.bg,0,0);
+  for(let i=0;i<TN;i++){const o=i*3,r=TCOL[o],gg=TCOL[o+1],b=TCOL[o+2];if(r+gg+b<=40)continue;
+    g.beginPath();g.arc(ox+TX[i]*S,oy-TY[i]*S,13*S,0,6.283);g.fillStyle='rgb('+Math.min(255,r|0)+','+Math.min(255,gg|0)+','+Math.min(255,b|0)+')';g.fill()}
 }
 const hex2=v=>{v=Math.min(255,Math.max(0,Math.round(v)));return(v<16?'0':'')+v.toString(16)};
 function tSend(now){
-  if(now-T.lastSend<65)return;
-  const viaWs=T.ws&&T.ws.readyState===1;if(viaWs&&T.ws.bufferedAmount>0)return;if(!viaWs&&(!T.http||T.httpBusy))return;
-  const arr=[];for(let i=0;i<TN;i++){const o=i*3;let ch=false;const v=[0,0,0];
-    for(let k=0;k<3;k++){v[k]=Math.min(255,Math.round(TCOL[o+k]));if(Math.abs(v[k]-T.sent[o+k])>5||(v[k]===0)!==(T.sent[o+k]===0))ch=true}
-    if(ch){arr.push(TC[i][0],hex2(v[0])+hex2(v[1])+hex2(v[2]));T.sent[o]=v[0];T.sent[o+1]=v[1];T.sent[o+2]=v[2]}}
-  if(!arr.length)return;T.lastSend=now;
+  if(now-T.lastSend<50)return;
+  if(T.inflight&&now-T.inflightAt<500)return; // wait for the controller to finish the last frame
+  const viaWs=T.ws&&T.ws.readyState===1;if(!viaWs&&!T.http)return;
+  const ch=[];
+  for(let i=0;i<TN;i++){const o=i*3;const v0=Math.min(255,TCOL[o]|0),v1=Math.min(255,TCOL[o+1]|0),v2=Math.min(255,TCOL[o+2]|0);
+    const d=Math.abs(v0-T.sent[o])+Math.abs(v1-T.sent[o+1])+Math.abs(v2-T.sent[o+2]);
+    if(d>18||(d>0&&(v0+v1+v2===0)))ch.push([d+(v0+v1+v2===0?1000:0),i,v0,v1,v2])} // always send switch-offs
+  if(!ch.length)return;
+  if(ch.length>150){ch.sort((a,b)=>b[0]-a[0]);ch.length=150}
+  const arr=[];for(const [,i,v0,v1,v2] of ch){arr.push(TC[i][0],hex2(v0)+hex2(v1)+hex2(v2));const o=i*3;T.sent[o]=v0;T.sent[o+1]=v1;T.sent[o+2]=v2}
+  T.lastSend=now;T.inflight=true;T.inflightAt=now;
   const msg=JSON.stringify({seg:{id:0,i:arr}});
-  if(viaWs)T.ws.send(msg);else{T.httpBusy=true;fetch(base+'/json/state',{method:'POST',headers:{'Content-Type':'application/json'},body:msg}).catch(()=>{}).finally(()=>T.httpBusy=false)}
+  if(viaWs)T.ws.send(msg);else fetch(base+'/json/state',{method:'POST',headers:{'Content-Type':'application/json'},body:msg}).catch(()=>{}).finally(()=>T.inflight=false);
 }
 function tLoop(t){
   if(!T.on)return;T.raf=requestAnimationFrame(tLoop);
@@ -888,7 +899,7 @@ async function tEnter(){
   T.prev={ps:st.ps,pl:st.pl,on:st.on};T.parts=[];T.touches.clear();T.sent=new Uint8Array(TN*3); // window starts black (set below)
   await send({on:true,playlist:{},seg:[{id:0,fx:0,col:[[0,0,0]],frz:false}]});
   $('touch').classList.add('on');tGeom();T.on=true;T.lastAct=performance.now();T.http=false;
-  try{T.ws=new WebSocket((base?base.replace('http','ws'):'ws://'+location.host)+'/ws');T.ws.onerror=T.ws.onclose=()=>{T.ws=null;if(T.on)T.http=true}}catch(e){T.ws=null;T.http=true}
+  try{T.ws=new WebSocket((base?base.replace('http','ws'):'ws://'+location.host)+'/ws');T.ws.onmessage=()=>{T.inflight=false};T.ws.onerror=T.ws.onclose=()=>{T.ws=null;if(T.on)T.http=true}}catch(e){T.ws=null;T.http=true}
   $('tSt').textContent='Touch the window – it shows on the real one';T.raf=requestAnimationFrame(tLoop);
 }
 async function tExit(){
@@ -1225,8 +1236,8 @@ async function load(){
   if(!onDevice){$('fullLink').href=base+'/'}
 }
 /* ---------- clock fix + self-update ---------- */
-const APP_VER=18; // must stay in this exact form: older app versions check for it
-const APP_VERSTR='2026.12.24.1';
+const APP_VER=19; // must stay in this exact form: older app versions check for it
+const APP_VERSTR='2026.12.24.2';
 const UPD_REPO='claudeWasHere/window-lights';
 // Ask the GitHub API for the newest commit (fresh within seconds), then read files at that exact
 // commit so the raw CDN's ~5 min cache on 'main' never serves stale files. Falls back to 'main'.

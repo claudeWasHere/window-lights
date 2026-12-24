@@ -1,5 +1,7 @@
 # Changelog
 
+- **2026.12.24.2** – Touch runs smoother: waits for the window to keep up, sends less per frame, limits fireworks bursts
+
 - **2026.12.24.1** – Touch: draw snow, fireworks or sparkles on a full-screen window and see it live on the real one
 
 - **2026.12.22.1** – Extra show: a second set you can slot in with ★ Play next

@@ -1,9 +1,9 @@
 {
- "v": 18,
+ "v": 19,
  "files": {
   "lights.htm": "app/lights.htm",
   "live.htm": "app/live.htm"
  },
- "ver": "2026.12.24.1",
- "notes": "Touch: draw snow, fireworks or sparkles on a full-screen window and see it live on the real one"
+ "ver": "2026.12.24.2",
+ "notes": "Touch runs smoother: waits for the window to keep up, sends less per frame, limits fireworks bursts"
 }
