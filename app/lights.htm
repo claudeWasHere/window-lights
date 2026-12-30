@@ -90,7 +90,9 @@ nav button.on{color:var(--gold)}
 .touch{position:fixed;inset:0;z-index:40;background:#000;display:none;flex-direction:column;touch-action:none;user-select:none}
 .touch.on{display:flex}.touch canvas{flex:1;width:100%;min-height:0;touch-action:none}
 .touch .bar{display:flex;gap:6px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:var(--bg2);align-items:center}
-.touch .bar .seg{flex:1}.touch .tst{position:absolute;top:calc(8px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:var(--muted);font-size:12.5px;pointer-events:none}
+.touch .bar .seg{flex:1}.touch .bar.col{flex-direction:column;align-items:stretch}.touch .bar .seg button{padding:9px 2px;font-size:13.5px}
+.tcols{display:flex;gap:7px;flex:1;align-items:center}.tcols button{width:26px;height:26px;border-radius:50%;border:2px solid transparent;padding:0;cursor:pointer}.tcols button.on{border-color:#fff}
+.tcd{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:16px;display:none;flex-direction:column;gap:10px;min-width:230px;text-align:center}.touch .tst{position:absolute;top:calc(8px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:var(--muted);font-size:12.5px;pointer-events:none}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg2);border-radius:22px 22px 0 0;max-height:88vh;overflow:auto;transform:translateY(105%);transition:.28s cubic-bezier(.2,.8,.2,1);padding:10px 16px calc(20px + env(safe-area-inset-bottom));max-width:600px;margin:0 auto}
 .sheet.show{transform:none}
 .grab{width:40px;height:5px;border-radius:5px;background:var(--line);margin:2px auto 12px}
@@ -260,8 +262,10 @@ a{color:var(--gold)}
 </section>
 </main>
 <div class="touch" id="touch"><div class="tst" id="tSt">Touch the window</div><canvas id="tCv"></canvas>
-  <div class="bar"><div class="seg" id="tMode"><button data-m="snow" class="on">❄ Snow</button><button data-m="fire">🎆 Fireworks</button><button data-m="spark">✨ Sparkle</button></div>
-  <button class="btn" id="tDone">Done</button></div></div>
+  <div class="tcd" id="tCd"><b>30-second countdown</b><button class="btn" id="tCdMid">At midnight</button><button class="btn ghost" id="tCdNow">Start now (test)</button></div>
+  <div class="bar col"><div class="seg" id="tMode"><button data-m="snow" class="on">❄ Snow</button><button data-m="fire">🎆 Fire</button><button data-m="rocket">🚀 Launch</button><button data-m="spark">✨ Sparkle</button></div>
+  <div class="row" style="gap:8px"><div class="tcols" id="tCols"><button class="on" title="Rainbow" style="background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)"></button><button data-c="255,190,40" style="background:#ffbe28"></button><button data-c="255,40,40" style="background:#ff2828"></button><button data-c="40,120,255" style="background:#2878ff"></button><button data-c="40,230,90" style="background:#28e65a"></button><button data-c="255,60,200" style="background:#ff3cc8"></button></div>
+  <button class="btn ghost" id="tCdBtn" style="padding:10px 12px">⏱ Countdown</button><button class="btn" id="tDone" style="padding:10px 14px">Done</button></div></div></div>
 
 <nav>
   <button data-go="play" class="on"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>Play</button>
@@ -828,9 +832,14 @@ async function liveStart(){
 }
 function liveStop(){if(LIVE.ws){try{LIVE.ws.send('{"lv":false}')}catch(e){}LIVE.ws.close();LIVE.ws=null}}
 $('liveGo').onclick=()=>LIVE.ws?liveStop():liveStart();
-/* ---------- Touch: draw on a full-screen window, mirrored live to the LEDs ---------- */
-const T={inflight:false,inflightAt:0,bg:null,on:false,mode:'snow',parts:[],ws:null,sent:null,prev:null,raf:0,lastSend:0,lastT:0,touches:new Map(),lastAct:0,http:false,httpBusy:false};
+/* ---------- Touch: draw on a full-screen window, mirrored live to the LEDs ----------
+   Phone simulates particles in real mm, splats them onto the 586 LEDs, and streams only the
+   LEDs that changed (one WebSocket message in flight at a time). Several phones can play at once:
+   each only ever sends the LEDs it changed itself. */
+const T={inflight:false,inflightAt:0,bg:null,on:false,mode:'snow',col:null,parts:[],ws:null,sent:null,prev:null,raf:0,lastSend:0,lastT:0,
+  touches:new Map(),lastAct:0,http:false,wake:null,cd:null,shakeAt:0,acc:null,motion:false};
 const TC=LAYOUT.cells,TN=TC.length,TCOL=new Float32Array(TN*3),TX=Float32Array.from(TC,c=>c[1]),TY=Float32Array.from(TC,c=>c[2]);
+const TARCH=Uint8Array.from(TY,y=>y>1150?1:0);
 function tGeom(){const cv=$('tCv'),dpr=window.devicePixelRatio||1;cv.width=Math.round(cv.clientWidth*dpr);cv.height=Math.round(cv.clientHeight*dpr);
   const S=Math.min(cv.width/980,cv.height/1800);T.g={S,ox:cv.width/2,oy:cv.height/2+880*S,dpr};
   // static layer (frame + unlit LEDs) drawn once, so each frame only paints lit LEDs
@@ -841,29 +850,87 @@ function tGeom(){const cv=$('tCv'),dpr=window.devicePixelRatio||1;cv.width=Math.
   T.bg=bg}
 const tToMM=(px,py)=>{const g=T.g;return[(px*g.dpr-g.ox)/g.S,(g.oy-py*g.dpr)/g.S]};
 function hsv(h){const f=n=>{const k=(n+h*6)%6;return 255*(1-Math.max(0,Math.min(k,4-k,1)))};return[f(5),f(3),f(1)]}
+const tPick=()=>T.col||hsv(Math.random());
+function tBurst(x,y,c,n){
+  const P=T.parts,r=Math.random;c=c||tPick();const c2=r()<.5?[255,255,255]:c;n=n||30;
+  P.push({x,y,vx:0,vy:0,life:0,max:.18,c:[255,255,255],rad:70,kind:'flash'});
+  for(let i=0;i<n;i++){const a=r()*6.283,sp=250+r()*520;P.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:0,max:1.1+r()*.8,c:i%5?c:c2,rad:15,kind:'spark'})}
+}
+const tFull=()=>T.parts.length>260; // keeps the phone and controller comfortable
 function tSpawn(x,y,first){
   const P=T.parts,r=Math.random;
   if(T.mode==='snow'){for(let i=0;i<(first?10:4);i++)P.push({x:x+(r()-.5)*90,y:y+(r()-.5)*60,vx:(r()-.5)*40,vy:-(70+r()*90),ph:r()*6,life:0,max:30,c:[235,242,255],rad:15,kind:'snow'})}
-  else if(T.mode==='fire'){if(P.filter(p=>p.kind==='flash'&&p.life<.1).length>=1||P.length>260)return; // limit bursts so it never bogs down
-    const c=hsv(r()),c2=r()<.5?[255,255,255]:hsv(r());
-    P.push({x,y,vx:0,vy:0,life:0,max:.18,c:[255,255,255],rad:70,kind:'flash'});
-    for(let i=0;i<30;i++){const a=r()*Math.PI*2,sp=250+r()*520;P.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:0,max:1.1+r()*.8,c:i%5?c:c2,rad:15,kind:'spark'})}}
-  else{for(let i=0;i<(first?5:2);i++){const c=r()<.6?[255,200,70]:[255,255,255];P.push({x:x+(r()-.5)*120,y:y+(r()-.5)*120,vx:0,vy:0,life:0,max:.7+r()*.6,c,rad:15,kind:'spark0',tw:6+r()*8})}}
-  if(P.length>300)P.splice(0,P.length-300);
+  else if(T.mode==='fire'){if(!tFull()&&!P.some(p=>p.kind==='flash'&&p.life<.1))tBurst(x,y)}
+  else if(T.mode==='rocket'){if(first&&!tFull())P.push({x,y:180,vx:(r()-.5)*30,vy:0,ty:Math.max(500,y),life:0,max:4,c:tPick(),rad:14,kind:'rocket'})}
+  else{for(let i=0;i<(first?5:2);i++){const c=T.col||(r()<.6?[255,200,70]:[255,255,255]);P.push({x:x+(r()-.5)*120,y:y+(r()-.5)*120,vx:0,vy:0,life:0,max:.7+r()*.6,c,rad:15,kind:'spark0',tw:6+r()*8})}}
+  if(P.length>320)P.splice(0,P.length-320);
 }
-function tStep(dt){
-  const P=T.parts;
+function tConfetti(n){const r=Math.random;for(let i=0;i<n;i++)T.parts.push({x:(r()-.5)*860,y:1500+r()*250,vx:(r()-.5)*120,vy:-(120+r()*160),ph:r()*6,life:0,max:9,c:hsv(r()),rad:14,kind:'conf'})}
+/* ---- big text: rendered once into a mm-space canvas, then each LED samples it ---- */
+function tMask(draw){ // draw(ctx) in mm (x centred, y up); returns per-LED coverage 0..1
+  const k=.25,cv=document.createElement('canvas');cv.width=1000*k;cv.height=1800*k;const g=cv.getContext('2d');
+  g.setTransform(k,0,0,-k,500*k,1800*k);g.fillStyle='#fff';draw(g);
+  const d=g.getImageData(0,0,cv.width,cv.height).data,m=new Float32Array(TN);
+  for(let i=0;i<TN;i++){let s=0;for(const [ex,ey] of [[0,0],[-9,0],[9,0],[0,-11],[0,11]]){const px=Math.round((TX[i]+ex+500)*k),py=Math.round((1800-TY[i]-ey)*k);
+      if(px>=0&&py>=0&&px<cv.width&&py<cv.height)s+=d[(py*cv.width+px)*4+3]}m[i]=Math.min(1,s/255/3)}
+  return m}
+function tGlyph(g,ch,cx,cy,h,maxW){ // upright text centred at (cx,cy) mm
+  g.save();g.translate(cx,cy);g.scale(1,-1);g.font='900 '+h+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='alphabetic';
+  const m=g.measureText(ch),w=m.width,asc=m.actualBoundingBoxAscent||h*.72,des=m.actualBoundingBoxDescent||0;
+  const sy=h/(asc+des);g.scale(Math.min(sy,maxW/w),sy);g.fillText(ch,0,(asc-des)/2);g.restore()}
+function tDigits(n){const s=String(n).padStart(2,'0');return tMask(g=>{tGlyph(g,s[0],-215,644,860,330);tGlyph(g,s[1],215,644,860,330)})}
+function tScrollText(str){ // long strip for the lower rectangle; returns sampler(offsetMM)->mask
+  const k=.25,H=900,FS=H*.82/.72,cv=document.createElement('canvas'),g=cv.getContext('2d');g.font='900 '+(FS*k)+'px system-ui,sans-serif';
+  const W=Math.ceil(g.measureText(str).width/k)+1000;cv.width=W*k;cv.height=H*k;const g2=cv.getContext('2d');
+  g2.font='900 '+(FS*k)+'px system-ui,sans-serif';g2.fillStyle='#fff';g2.textBaseline='alphabetic';const cap=g2.measureText('H').actualBoundingBoxAscent||FS*k*.72;g2.fillText(str,500*k,(H*k+cap)/2);
+  const d=g2.getImageData(0,0,cv.width,cv.height).data,cw=cv.width,ch=cv.height;
+  const rowOff=Int32Array.from(TY,y=>{const py=Math.round((1110-y)/932*H*k);return py>=0&&py<ch&&y<1110?py*cw:-1}); // lower rectangle (y 178–1110 mm) ↔ strip height
+  const m=new Float32Array(TN);
+  return off=>{const o=((off%W)+W)%W;for(let i=0;i<TN;i++){if(rowOff[i]<0){m[i]=0;continue}const px=Math.round((TX[i]+500+o)*k)%cw;m[i]=d[(rowOff[i]+px)*4+3]/255}return m}}
+/* ---- 30 s countdown to midnight (or now), then a finale ---- */
+function tCountdownArm(atMs){
+  const digits=[];for(let n=0;n<=30;n++)digits[n]=null; // built lazily, one per second
+  const yr=new Date(atMs+1000).getFullYear();
+  T.cd={at:atMs,digits,scroll:tScrollText('HAPPY NEW YEAR '+yr+' ✦ '),nextBurst:0,lastSec:-1};
+  $('tCdBtn').textContent='⏱ Cancel';
+  if(atMs-Date.now()>31000)$('tSt').textContent='Countdown armed for '+new Date(atMs).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' – keep this screen open';
+}
+function tCountdownStep(now){
+  const cd=T.cd;if(!cd)return;const left=(cd.at-Date.now())/1000;
+  if(left>30){if(left<35)$('tSt').textContent='Countdown in '+Math.ceil(left-30)+'…';return}
+  if(left>0){ // digits + a pulse in the arch each second
+    const n=Math.ceil(left),frac=n-left;if(!cd.digits[n])cd.digits[n]=tDigits(n);
+    const m=cd.digits[n],pulse=1-.35*frac,c=n<=10?[255,60+n*12,40]:[255,185,40];
+    for(let i=0;i<TN;i++){const w=m[i]*pulse;if(w){const o=i*3;TCOL[o]+=c[0]*w;TCOL[o+1]+=c[1]*w;TCOL[o+2]+=c[2]*w}}
+    const ap=Math.max(0,1-frac*3)*(n<=5?1:.6),ac=n<=5?[255,255,255]:[255,170,30];
+    if(ap>.05)for(let i=0;i<TN;i++)if(TARCH[i]){const o=i*3;TCOL[o]+=ac[0]*ap;TCOL[o+1]+=ac[1]*ap;TCOL[o+2]+=ac[2]*ap}
+    if(n!==cd.lastSec){cd.lastSec=n;$('tSt').textContent=n+'…'}return}
+  // finale: scrolling greeting below, fireworks above, for 60 s
+  if(left>-60){
+    const m=cd.scroll(-left*650);for(let i=0;i<TN;i++){const w=m[i];if(w){const o=i*3;TCOL[o]+=255*w;TCOL[o+1]+=200*w;TCOL[o+2]+=60*w}}
+    if(now>cd.nextBurst&&!tFull()){cd.nextBurst=now+260+Math.random()*260;const r=Math.random;tBurst((r()-.5)*760,1200+r()*420,hsv(r()),26)}
+    if(cd.lastSec!==0){cd.lastSec=0;$('tSt').textContent='🎉 Happy New Year!';tConfetti(40)}return}
+  T.cd=null;$('tCdBtn').textContent='⏱ Countdown';$('tSt').textContent='Touch the window';
+}
+function tStep(dt,now){
+  const P=T.parts,out=[];
   for(const p of P){p.life+=dt;
-    if(p.kind==='snow'){p.ph+=dt*2;p.x+=(p.vx+Math.sin(p.ph)*35)*dt;p.y+=p.vy*dt;if(p.y<160)p.life=p.max}
-    else if(p.kind==='spark'){p.vy-=420*dt;const k=Math.pow(.35,dt);p.vx*=k;p.vy*=k;p.x+=p.vx*dt;p.y+=p.vy*dt}}
-  T.parts=P.filter(p=>p.life<p.max);
+    if(p.kind==='snow'||p.kind==='conf'){p.ph+=dt*(p.kind==='conf'?5:2);p.x+=(p.vx+Math.sin(p.ph)*35)*dt;p.y+=p.vy*dt;if(p.y<160)p.life=p.max}
+    else if(p.kind==='spark'){p.vy-=420*dt;const k=Math.pow(.35,dt);p.vx*=k;p.vy*=k;p.x+=p.vx*dt;p.y+=p.vy*dt}
+    else if(p.kind==='rocket'){p.vy=Math.max(260,Math.min(1500,(p.ty-p.y)*2.6+260));p.x+=p.vx*dt;p.y+=p.vy*dt;
+      if(Math.random()<.7)out.push({x:p.x,y:p.y-20,vx:(Math.random()-.5)*40,vy:-60,life:0,max:.35,c:[255,190,90],rad:12,kind:'trail'});
+      if(p.y>=p.ty-8){p.life=p.max;tBurst(p.x,p.y,p.c,34)}}
+    else if(p.kind==='trail'){p.y+=p.vy*dt;p.x+=p.vx*dt}
+    if(p.life<p.max)out.push(p)}
+  T.parts=out;
   TCOL.fill(0);
-  for(const p of T.parts){
-    let a=1-p.life/p.max;if(p.kind==='snow')a=Math.min(1,(p.max-p.life)*2,p.life*4);if(p.kind==='spark0')a*=.55+.45*Math.sin(p.life*p.tw*6.28);if(p.kind==='spark')a=Math.min(1,a*1.6);
-    const R=p.rad*1.5,R2=R*R;
-    if(a<=0.02)continue;const px=p.x,py=p.y,c0=p.c[0]*a*1.3,c1=p.c[1]*a*1.3,c2=p.c[2]*a*1.3;
+  for(const p of out){
+    let a=1-p.life/p.max;
+    if(p.kind==='snow'||p.kind==='conf')a=Math.min(1,(p.max-p.life)*2,p.life*4);else if(p.kind==='spark0')a*=.55+.45*Math.sin(p.life*p.tw*6.28);else if(p.kind==='spark')a=Math.min(1,a*1.6);else if(p.kind==='rocket')a=1;
+    if(a<=.02)continue;const R=p.rad*1.5,R2=R*R,px=p.x,py=p.y,c0=p.c[0]*a*1.3,c1=p.c[1]*a*1.3,c2=p.c[2]*a*1.3;
     for(let i=0;i<TN;i++){const dx=TX[i]-px;if(dx>R||dx<-R)continue;const dy=TY[i]-py;if(dy>R||dy<-R)continue;const d2=dx*dx+dy*dy;if(d2>=R2)continue;
       const w=1-d2/R2,o=i*3;TCOL[o]+=c0*w;TCOL[o+1]+=c1*w;TCOL[o+2]+=c2*w}}
+  tCountdownStep(now);
 }
 function tDraw(){
   const cv=$('tCv'),g=cv.getContext('2d'),{S,ox,oy}=T.g;
@@ -871,7 +938,7 @@ function tDraw(){
   for(let i=0;i<TN;i++){const o=i*3,r=TCOL[o],gg=TCOL[o+1],b=TCOL[o+2];if(r+gg+b<=40)continue;
     g.beginPath();g.arc(ox+TX[i]*S,oy-TY[i]*S,13*S,0,6.283);g.fillStyle='rgb('+Math.min(255,r|0)+','+Math.min(255,gg|0)+','+Math.min(255,b|0)+')';g.fill()}
 }
-const hex2=v=>{v=Math.min(255,Math.max(0,Math.round(v)));return(v<16?'0':'')+v.toString(16)};
+const hex2=v=>(v<16?'0':'')+v.toString(16);
 function tSend(now){
   if(now-T.lastSend<50)return;
   if(T.inflight&&now-T.inflightAt<500)return; // wait for the controller to finish the last frame
@@ -879,7 +946,7 @@ function tSend(now){
   const ch=[];
   for(let i=0;i<TN;i++){const o=i*3;const v0=Math.min(255,TCOL[o]|0),v1=Math.min(255,TCOL[o+1]|0),v2=Math.min(255,TCOL[o+2]|0);
     const d=Math.abs(v0-T.sent[o])+Math.abs(v1-T.sent[o+1])+Math.abs(v2-T.sent[o+2]);
-    if(d>18||(d>0&&(v0+v1+v2===0)))ch.push([d+(v0+v1+v2===0?1000:0),i,v0,v1,v2])} // always send switch-offs
+    if(d>18||(d>0&&(v0+v1+v2===0)))ch.push([d+(v0+v1+v2===0?1000:0),i,v0,v1,v2])} // switch-offs first
   if(!ch.length)return;
   if(ch.length>150){ch.sort((a,b)=>b[0]-a[0]);ch.length=150}
   const arr=[];for(const [,i,v0,v1,v2] of ch){arr.push(TC[i][0],hex2(v0)+hex2(v1)+hex2(v2));const o=i*3;T.sent[o]=v0;T.sent[o+1]=v1;T.sent[o+2]=v2}
@@ -890,32 +957,64 @@ function tSend(now){
 function tLoop(t){
   if(!T.on)return;T.raf=requestAnimationFrame(tLoop);
   const dt=Math.min(.05,(t-(T.lastT||t))/1000);T.lastT=t;
-  for(const [,pt] of T.touches){if(t-pt.t>(T.mode==='fire'?380:60)){pt.t=t;tSpawn(pt.x,pt.y,false)}}
-  tStep(dt);tDraw();tSend(t);
-  if(T.touches.size||T.parts.length)T.lastAct=t;else if(t-T.lastAct>120000)tExit(); // 2 min idle
+  for(const [,pt] of T.touches){if(t-pt.t>(T.mode==='fire'?380:T.mode==='rocket'?600:60)){pt.t=t;tSpawn(pt.x,pt.y,T.mode==='rocket')}}
+  tStep(dt,t);tDraw();tSend(t);
+  if(T.touches.size||T.parts.length||T.cd)T.lastAct=t;else if(t-T.lastAct>120000)tExit(); // 2 min idle
 }
+/* ---- shake to celebrate ---- */
+function tMotion(e){
+  const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;T.motion=true;
+  const p=T.acc;T.acc={x:a.x,y:a.y,z:a.z};if(!p||!T.on)return;
+  const j=Math.abs(a.x-p.x)+Math.abs(a.y-p.y)+Math.abs(a.z-p.z),now=performance.now();
+  if(j>22&&now-T.shakeAt>350){T.shakeAt=now;T.lastAct=now;tConfetti(Math.min(40,8+j|0));
+    if(j>35&&!tFull()){const r=Math.random;tBurst((r()-.5)*700,700+r()*800)}}
+}
+/* ---- more than one phone: only restore the show when nobody else is still playing ---- */
+function tOthersActive(){return new Promise(res=>{
+  if(!T.ws||T.ws.readyState!==1)return res(false);
+  const done=v=>{clearTimeout(to);T.ws.onmessage=()=>{T.inflight=false};try{T.ws.send('{"lv":false}')}catch(e){}res(v)};
+  const to=setTimeout(()=>done(false),1500);
+  T.ws.binaryType='arraybuffer';
+  T.ws.onmessage=e=>{if(typeof e.data==='string')return;const b=new Uint8Array(e.data);if(b[0]!==76||b[1]!==2)return;
+    const w=b[2],h=b[3];let other=0;
+    for(let i=0;i<TN;i++){const gi=TC[i][0],X=Math.floor((gi%LAYOUT.w)*w/LAYOUT.w),Y=Math.floor(((gi/LAYOUT.w)|0)*h/LAYOUT.h),o=4+(Y*w+X)*3;
+      if(b[o]+b[o+1]+b[o+2]>90&&T.sent[i*3]+T.sent[i*3+1]+T.sent[i*3+2]<30)other++}
+    done(other>4)};
+  try{T.ws.send('{"lv":true}')}catch(e){done(false)}})}
 async function tEnter(){
   let st;try{st=await api('/json/state')}catch(e){return toast('Can’t reach the lights')}
-  T.prev={ps:st.ps,pl:st.pl,on:st.on};T.parts=[];T.touches.clear();T.sent=new Uint8Array(TN*3); // window starts black (set below)
-  await send({on:true,playlist:{},seg:[{id:0,fx:0,col:[[0,0,0]],frz:false}]});
-  $('touch').classList.add('on');tGeom();T.on=true;T.lastAct=performance.now();T.http=false;
+  T.prev={ps:st.ps,pl:st.pl,on:st.on};T.parts=[];T.touches.clear();T.sent=new Uint8Array(TN*3);T.cd=null;$('tCdBtn').textContent='⏱ Countdown';
+  // stop the show and blank the window, unless another phone is already playing (solid black, frozen off)
+  const seg=(st.seg||[])[0]||{};if(!(seg.fx===0&&st.pl<0))await send({on:true,playlist:{},seg:[{id:0,fx:0,col:[[0,0,0]],frz:false}]});
+  $('touch').classList.add('on');tGeom();T.on=true;T.lastAct=performance.now();T.http=false;T.inflight=false;
   try{T.ws=new WebSocket((base?base.replace('http','ws'):'ws://'+location.host)+'/ws');T.ws.onmessage=()=>{T.inflight=false};T.ws.onerror=T.ws.onclose=()=>{T.ws=null;if(T.on)T.http=true}}catch(e){T.ws=null;T.http=true}
-  $('tSt').textContent='Touch the window – it shows on the real one';T.raf=requestAnimationFrame(tLoop);
+  try{if(navigator.wakeLock)T.wake=await navigator.wakeLock.request('screen')}catch(e){T.wake=null}
+  window.addEventListener('devicemotion',tMotion);
+  $('tSt').textContent='Touch the window'+(window.isSecureContext?' – or shake your phone':'');T.raf=requestAnimationFrame(tLoop);
 }
 async function tExit(){
-  if(!T.on)return;T.on=false;cancelAnimationFrame(T.raf);$('touch').classList.remove('on');
-  try{if(T.ws)T.ws.close()}catch(e){}T.ws=null;
+  if(!T.on)return;T.on=false;cancelAnimationFrame(T.raf);$('touch').classList.remove('on');$('tCd').style.display='none';
+  window.removeEventListener('devicemotion',tMotion);try{if(T.wake)T.wake.release()}catch(e){}T.wake=null;T.cd=null;
+  const others=await tOthersActive();
+  // switch off what this phone lit, so it doesn't linger for the others
+  if(others&&T.ws&&T.ws.readyState===1){const arr=[];for(let i=0;i<TN;i++)if(T.sent[i*3]+T.sent[i*3+1]+T.sent[i*3+2])arr.push(TC[i][0],'000000');if(arr.length)T.ws.send(JSON.stringify({seg:{id:0,i:arr}}))}
+  await sleep(200);try{if(T.ws)T.ws.close()}catch(e){}T.ws=null;
+  if(others)return toast('Another phone is still playing – the show comes back when they finish',5000);
   const p=T.prev||{};
   if(p.pl>0)await send({ps:p.pl},'Back to the show');else if(p.ps>0)await send({ps:p.ps});else await send({seg:[{id:0,frz:false}],on:p.on!==false});
 }
 $('touchGo').onclick=tEnter;$('tDone').onclick=tExit;
 $('tMode').querySelectorAll('button').forEach(b=>b.onclick=()=>{T.mode=b.dataset.m;$('tMode').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
+$('tCols').querySelectorAll('button').forEach(b=>b.onclick=()=>{T.col=b.dataset.c?b.dataset.c.split(',').map(Number):null;$('tCols').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
+$('tCdBtn').onclick=()=>{if(T.cd){T.cd=null;$('tCdBtn').textContent='⏱ Countdown';$('tSt').textContent='Countdown cancelled';return}const p=$('tCd');p.style.display=p.style.display==='flex'?'none':'flex'};
+$('tCdMid').onclick=()=>{const d=new Date();d.setHours(24,0,0,0);tCountdownArm(d.getTime());$('tCd').style.display='none'};
+$('tCdNow').onclick=()=>{tCountdownArm(Date.now()+30500);$('tCd').style.display='none'};
 const tCv=$('tCv');
 tCv.addEventListener('pointerdown',e=>{e.preventDefault();tCv.setPointerCapture(e.pointerId);const [x,y]=tToMM(e.offsetX,e.offsetY);T.touches.set(e.pointerId,{x,y,t:performance.now()});tSpawn(x,y,true)});
 tCv.addEventListener('pointermove',e=>{const pt=T.touches.get(e.pointerId);if(!pt)return;const [x,y]=tToMM(e.offsetX,e.offsetY);pt.x=x;pt.y=y});
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>tCv.addEventListener(ev,e=>T.touches.delete(e.pointerId)));
 window.addEventListener('resize',()=>{if(T.on)tGeom()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&T.on)tExit()});
+document.addEventListener('visibilitychange',async()=>{if(!T.on)return;if(document.hidden){if(!T.cd)tExit()}else if(T.cd){try{if(navigator.wakeLock)T.wake=await navigator.wakeLock.request('screen')}catch(e){}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)liveStop()});
 setTimeout(()=>drawWindow($('liveCv'),()=>null),50);
 
@@ -1236,8 +1335,8 @@ async function load(){
   if(!onDevice){$('fullLink').href=base+'/'}
 }
 /* ---------- clock fix + self-update ---------- */
-const APP_VER=19; // must stay in this exact form: older app versions check for it
-const APP_VERSTR='2026.12.24.2';
+const APP_VER=20; // must stay in this exact form: older app versions check for it
+const APP_VERSTR='2026.12.31.1';
 const UPD_REPO='claudeWasHere/window-lights';
 // Ask the GitHub API for the newest commit (fresh within seconds), then read files at that exact
 // commit so the raw CDN's ~5 min cache on 'main' never serves stale files. Falls back to 'main'.
