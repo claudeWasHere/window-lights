@@ -113,7 +113,7 @@ def happy_new_year():
     return scroller(msg, bg, [NGOLD])
 
 # ================= pixel fireworks shooting up from the bottom =================
-def fireworks_px(nf=160, seed=12):
+def fireworks_px(nf=160, seed=12, rows=lambda R: R.randint(2, 15), gap=(5, 11), frames_out=True):
     """Rockets rise from the bottom row with a trail, burst into a ring of sparks that droop and glitter out.
     Every element is a pure function of its age, wrapped modulo nf, so the loop is seamless."""
     Rr = random.Random(seed)
@@ -121,22 +121,20 @@ def fireworks_px(nf=160, seed=12):
     events, f0 = [], 0
     while f0 < nf:
         x0 = Rr.randint(2, 19)
-        ty = Rr.randint(2, 15)                       # burst row (0 = top)
+        ty = rows(Rr)                                # burst row (0 = top)
         c = PAL[Rr.randrange(len(PAL))]
         c2 = PAL[Rr.randrange(len(PAL))] if Rr.random() < .35 else c
         R = Rr.choice([4, 5, 5, 6])
         drift = Rr.choice([-1, 0, 0, 1])
         events.append((f0, x0, ty, c, c2, R, drift))
-        f0 += Rr.randint(5, 11)
+        f0 += Rr.randint(*gap)
     def put_max(a, x, y, c):
         x, y = int(round(x)), int(round(y))
         if 0 <= x < W and 0 <= y < 32 and VIS[y, x]:
             a[y, x] = np.maximum(a[y, x], c)
     def scale(c, k):
         return np.array(c, float) * max(0.0, min(1.0, k))
-    fr = []
-    for f in range(nf):
-        a = blank()
+    def draw(a, f):
         for (s0, x0, ty, c, c2, R, drift) in events:
             age = (f - s0) % nf
             rise = 31 - ty
@@ -174,11 +172,66 @@ def fireworks_px(nf=160, seed=12):
                 if 1 <= b < 9:                                         # short streak behind each spark
                     rp = sp * (5 * (1 - math.exp(-(b - 1) / 3.0)))
                     put_max(a, cx + math.cos(ang) * rp * 1.25, cy + math.sin(ang) * rp + 0.035 * (b - 1) ** 2, scale(col, .45))
-        fr.append(a)
+    if not frames_out:
+        return draw
+    fr = []
+    for f in range(nf):
+        a = blank(); draw(a, f); fr.append(a)
     return fr
+
+# ================= NYE: 30 s countdown and midnight finale =================
+F.update({
+ '1': ["..##..", ".###..", "####..", "..##..", "..##..", "..##..", "..##..", "######"],
+ '3': [".####.", "##..##", "....##", "..###.", "....##", "....##", "##..##", ".####."],
+ '4': ["...##.", "..###.", ".####.", "##.##.", "######", "...##.", "...##.", "...##."],
+ '5': ["######", "##....", "##....", "#####.", "....##", "....##", "##..##", ".####."],
+ '6': [".####.", "##....", "##....", "#####.", "##..##", "##..##", "##..##", ".####."],
+ '8': [".####.", "##..##", "##..##", ".####.", "##..##", "##..##", "##..##", ".####."],
+ '9': [".####.", "##..##", "##..##", "##..##", ".#####", "....##", "....##", ".####."],
+})
+ARCH_ROWS = range(0, 10)
+def big_digit(a, ch, x0, y0, c):
+    """6 wide x 16 tall: the 8-row font with every row doubled."""
+    g = F[ch]
+    for r in range(8):
+        for x in range(6):
+            if g[r][x] == '#':
+                px(a, x0 + x, y0 + 2 * r, c); px(a, x0 + x, y0 + 2 * r + 1, c)
+def nye_countdown(fps=5):
+    fr = []
+    for n in range(30, 0, -1):
+        s = '%02d' % n
+        col = np.array((255, 60 + n * 12, 40) if n <= 10 else (255, 185, 40), float)
+        acol = np.array((255, 255, 255) if n <= 5 else (255, 170, 30), float)
+        for k in range(fps):
+            frac = k / fps
+            a = blank()
+            ap = max(0.0, 1 - frac * 3) * (1 if n <= 5 else .6)
+            if ap > 0:
+                for i in range(NC):
+                    if RY[i] in ARCH_ROWS: a[RY[i], RX[i]] = acol * ap
+            c = tuple((col * (1 - .3 * frac)).astype(int))
+            big_digit(a, s[0], 2, 11, c); big_digit(a, s[1], 14, 11, c)   # each side of the centre bar; glyph halves split exactly at the glazing bar
+            fr.append(a)
+    return fr
+def nye_finale():
+    msg = "HAPPY NEW YEAR 2027"
+    tc = text_cols(msg, [NGOLD]); nf = len(tc) + W
+    fw = fireworks_px(nf=nf, seed=27, rows=lambda R: R.choice([R.randint(1, 7), R.randint(21, 27)]), gap=(3, 7), frames_out=False)
+    def bg(f, _nf):
+        a = blank(); fw(a, f)
+        for y in range(11, 19): a[y, :] = 0       # keep the text band clean
+        return a
+    return scroller(msg, bg, [NGOLD])
 
 if __name__ == '__main__':
     only = sys.argv[1:]
+    if 'nye' in only:
+        frs = nye_countdown(); save('nye_countdown', frs, dur=200, colors=32)
+        print('nye_countdown', len(frs), len(frs) * .2, 's', os.path.getsize(f'{OUT}/nye_countdown.gif'), 'B')
+        frs = nye_finale(); save('nye_finale', frs, dur=100, colors=48)
+        print('nye_finale', len(frs), len(frs) * .1, 's', os.path.getsize(f'{OUT}/nye_finale.gif'), 'B')
+        raise SystemExit
     if not only or 'fireworks' in only:
         frs = fireworks_px()
         save('fireworks', frs, dur=70, colors=48)
