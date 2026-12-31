@@ -1,5 +1,7 @@
 # Changelog
 
+- **2026.12.31.4** – Touch: no more stuck pixels or false 'another phone' message; shake can't overload it
+
 - **2026.12.31.3** – NYE finale now runs from midnight until 12:30 am
 
 - **2026.12.31.2** – Schedule: New Year’s Eve countdown that runs on the controller by itself

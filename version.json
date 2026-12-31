@@ -1,9 +1,9 @@
 {
- "v": 22,
+ "v": 23,
  "files": {
   "lights.htm": "app/lights.htm",
   "live.htm": "app/live.htm"
  },
- "ver": "2026.12.31.3",
- "notes": "NYE finale now runs from midnight until 12:30 am"
+ "ver": "2026.12.31.4",
+ "notes": "Touch: no more stuck pixels or false 'another phone' message; shake can't overload it"
 }

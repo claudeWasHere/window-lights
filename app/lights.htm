@@ -838,7 +838,7 @@ $('liveGo').onclick=()=>LIVE.ws?liveStop():liveStart();
    LEDs that changed (one WebSocket message in flight at a time). Several phones can play at once:
    each only ever sends the LEDs it changed itself. */
 const T={inflight:false,inflightAt:0,bg:null,on:false,mode:'snow',col:null,parts:[],ws:null,sent:null,prev:null,raf:0,lastSend:0,lastT:0,
-  touches:new Map(),lastAct:0,http:false,wake:null,cd:null,shakeAt:0,acc:null,motion:false};
+  touches:new Map(),lastAct:0,http:false,wake:null,cd:null,shakeAt:0,acc:null,motion:false,lastLit:null,lastSync:0,forceSync:false};
 const TC=LAYOUT.cells,TN=TC.length,TCOL=new Float32Array(TN*3),TX=Float32Array.from(TC,c=>c[1]),TY=Float32Array.from(TC,c=>c[2]);
 const TARCH=Uint8Array.from(TY,y=>y>1150?1:0);
 function tGeom(){const cv=$('tCv'),dpr=window.devicePixelRatio||1;cv.width=Math.round(cv.clientWidth*dpr);cv.height=Math.round(cv.clientHeight*dpr);
@@ -866,7 +866,7 @@ function tSpawn(x,y,first){
   else{for(let i=0;i<(first?5:2);i++){const c=T.col||(r()<.6?[255,200,70]:[255,255,255]);P.push({x:x+(r()-.5)*120,y:y+(r()-.5)*120,vx:0,vy:0,life:0,max:.7+r()*.6,c,rad:15,kind:'spark0',tw:6+r()*8})}}
   if(P.length>320)P.splice(0,P.length-320);
 }
-function tConfetti(n){const r=Math.random;for(let i=0;i<n;i++)T.parts.push({x:(r()-.5)*860,y:1500+r()*250,vx:(r()-.5)*120,vy:-(120+r()*160),ph:r()*6,life:0,max:9,c:hsv(r()),rad:14,kind:'conf'})}
+function tConfetti(n){const r=Math.random;n=Math.min(n,Math.max(0,240-T.parts.length));for(let i=0;i<n;i++)T.parts.push({x:(r()-.5)*860,y:1500+r()*250,vx:(r()-.5)*120,vy:-(120+r()*160),ph:r()*6,life:0,max:9,c:hsv(r()),rad:14,kind:'conf'})}
 /* ---- big text: rendered once into a mm-space canvas, then each LED samples it ---- */
 function tMask(draw){ // draw(ctx) in mm (x centred, y up); returns per-LED coverage 0..1
   const k=.25,cv=document.createElement('canvas');cv.width=1000*k;cv.height=1800*k;const g=cv.getContext('2d');
@@ -923,9 +923,9 @@ function tStep(dt,now){
       if(p.y>=p.ty-8){p.life=p.max;tBurst(p.x,p.y,p.c,34)}}
     else if(p.kind==='trail'){p.y+=p.vy*dt;p.x+=p.vx*dt}
     if(p.life<p.max)out.push(p)}
-  T.parts=out;
+  T.parts=out.length>320?out.slice(-320):out;
   TCOL.fill(0);
-  for(const p of out){
+  for(const p of T.parts){
     let a=1-p.life/p.max;
     if(p.kind==='snow'||p.kind==='conf')a=Math.min(1,(p.max-p.life)*2,p.life*4);else if(p.kind==='spark0')a*=.55+.45*Math.sin(p.life*p.tw*6.28);else if(p.kind==='spark')a=Math.min(1,a*1.6);else if(p.kind==='rocket')a=1;
     if(a<=.02)continue;const R=p.rad*1.5,R2=R*R,px=p.x,py=p.y,c0=p.c[0]*a*1.3,c1=p.c[1]*a*1.3,c2=p.c[2]*a*1.3;
@@ -940,21 +940,34 @@ function tDraw(){
     g.beginPath();g.arc(ox+TX[i]*S,oy-TY[i]*S,13*S,0,6.283);g.fillStyle='rgb('+Math.min(255,r|0)+','+Math.min(255,gg|0)+','+Math.min(255,b|0)+')';g.fill()}
 }
 const hex2=v=>(v<16?'0':'')+v.toString(16);
+function tMsg(arr){ // one message in flight; the controller's reply (success or busy) frees the slot
+  T.lastSend=performance.now();T.inflight=true;T.inflightAt=T.lastSend;
+  const msg=JSON.stringify({seg:{id:0,i:arr}});
+  if(T.ws&&T.ws.readyState===1)T.ws.send(msg);
+  else fetch(base+'/json/state',{method:'POST',headers:{'Content-Type':'application/json'},body:msg}).then(r=>{if(!r.ok)T.forceSync=true}).catch(()=>{T.forceSync=true}).finally(()=>T.inflight=false);
+}
+function tVal(i){const o=i*3;return[Math.min(255,TCOL[o]|0),Math.min(255,TCOL[o+1]|0),Math.min(255,TCOL[o+2]|0)]}
 function tSend(now){
   if(now-T.lastSend<50)return;
-  if(T.inflight&&now-T.inflightAt<500)return; // wait for the controller to finish the last frame
+  if(T.inflight&&now-T.inflightAt<400)return; // wait for the controller to finish the last frame
   const viaWs=T.ws&&T.ws.readyState===1;if(!viaWs&&!T.http)return;
+  if(T.forceSync||now-T.lastSync>1000){ // resync: every LED this phone lit in the last 4 s, current value, changed or not
+    T.lastSync=now;T.forceSync=false;const arr=[];
+    for(let i=0;i<TN&&arr.length<500;i++){if(!T.lastLit[i]||now-T.lastLit[i]>4000)continue;
+      const v=tVal(i);if(v[0]+v[1]+v[2]<45)v[0]=v[1]=v[2]=0;
+      arr.push(TC[i][0],hex2(v[0])+hex2(v[1])+hex2(v[2]));const o=i*3;T.sent[o]=v[0];T.sent[o+1]=v[1];T.sent[o+2]=v[2];if(v[0]+v[1]+v[2])T.lastLit[i]=now}
+    if(arr.length){tMsg(arr);return}
+  }
   const ch=[];
-  for(let i=0;i<TN;i++){const o=i*3;const v0=Math.min(255,TCOL[o]|0),v1=Math.min(255,TCOL[o+1]|0),v2=Math.min(255,TCOL[o+2]|0);
+  for(let i=0;i<TN;i++){const o=i*3;let [v0,v1,v2]=tVal(i);if(v0+v1+v2<45)v0=v1=v2=0; // too dim to show anyway
     const d=Math.abs(v0-T.sent[o])+Math.abs(v1-T.sent[o+1])+Math.abs(v2-T.sent[o+2]);
     if(d>18||(d>0&&(v0+v1+v2===0)))ch.push([d+(v0+v1+v2===0?1000:0),i,v0,v1,v2])} // switch-offs first
   if(!ch.length)return;
   if(ch.length>150){ch.sort((a,b)=>b[0]-a[0]);ch.length=150}
-  const arr=[];for(const [,i,v0,v1,v2] of ch){arr.push(TC[i][0],hex2(v0)+hex2(v1)+hex2(v2));const o=i*3;T.sent[o]=v0;T.sent[o+1]=v1;T.sent[o+2]=v2}
-  T.lastSend=now;T.inflight=true;T.inflightAt=now;
-  const msg=JSON.stringify({seg:{id:0,i:arr}});
-  if(viaWs)T.ws.send(msg);else fetch(base+'/json/state',{method:'POST',headers:{'Content-Type':'application/json'},body:msg}).catch(()=>{}).finally(()=>T.inflight=false);
+  const arr=[];for(const [,i,v0,v1,v2] of ch){arr.push(TC[i][0],hex2(v0)+hex2(v1)+hex2(v2));const o=i*3;T.sent[o]=v0;T.sent[o+1]=v1;T.sent[o+2]=v2;if(v0+v1+v2)T.lastLit[i]=now}
+  tMsg(arr);
 }
+const tReply=e=>{if(typeof e.data!=='string')return;if(e.data.indexOf('"success"')>=0){T.inflight=false}else if(e.data.indexOf('"error"')>=0){T.inflight=false;T.forceSync=true}};
 function tLoop(t){
   if(!T.on)return;T.raf=requestAnimationFrame(tLoop);
   const dt=Math.min(.05,(t-(T.lastT||t))/1000);T.lastT=t;
@@ -971,24 +984,34 @@ function tMotion(e){
     if(j>35&&!tFull()){const r=Math.random;tBurst((r()-.5)*700,700+r()*800)}}
 }
 /* ---- more than one phone: only restore the show when nobody else is still playing ---- */
-function tOthersActive(){return new Promise(res=>{
-  if(!T.ws||T.ws.readyState!==1)return res(false);
-  const done=v=>{clearTimeout(to);T.ws.onmessage=()=>{T.inflight=false};try{T.ws.send('{"lv":false}')}catch(e){}res(v)};
-  const to=setTimeout(()=>done(false),1500);
-  T.ws.binaryType='arraybuffer';
-  T.ws.onmessage=e=>{if(typeof e.data==='string')return;const b=new Uint8Array(e.data);if(b[0]!==76||b[1]!==2)return;
-    const w=b[2],h=b[3];let other=0;
-    for(let i=0;i<TN;i++){const gi=TC[i][0],X=Math.floor((gi%LAYOUT.w)*w/LAYOUT.w),Y=Math.floor(((gi/LAYOUT.w)|0)*h/LAYOUT.h),o=4+(Y*w+X)*3;
-      if(b[o]+b[o+1]+b[o+2]>90&&T.sent[i*3]+T.sent[i*3+1]+T.sent[i*3+2]<30)other++}
-    done(other>4)};
-  try{T.ws.send('{"lv":true}')}catch(e){done(false)}})}
+function tLiveFrame(){return new Promise(res=>{ // one frame of what the window shows, per LED
+  if(!T.ws||T.ws.readyState!==1)return res(null);
+  const to=setTimeout(()=>fin(null),1200);
+  function fin(v){clearTimeout(to);T.ws.removeEventListener('message',on);try{T.ws.send('{"lv":false}')}catch(e){}res(v)}
+  function on(e){if(typeof e.data==='string')return;const b=new Uint8Array(e.data);if(b[0]!==76||b[1]!==2)return;
+    const w=b[2],h=b[3],out=new Uint8Array(TN);
+    for(let i=0;i<TN;i++){const gi=TC[i][0],X=Math.floor((gi%LAYOUT.w)*w/LAYOUT.w),Y=Math.floor(((gi/LAYOUT.w)|0)*h/LAYOUT.h),o=4+(Y*w+X)*3;out[i]=b[o]+b[o+1]+b[o+2]>90?1:0}
+    fin(out)}
+  T.ws.binaryType='arraybuffer';T.ws.addEventListener('message',on);try{T.ws.send('{"lv":true}')}catch(e){fin(null)}})}
+async function tClearMine(){ // switch off every LED this phone lit this session (twice, in case one is dropped)
+  const arr=[];for(let i=0;i<TN;i++)if(T.lastLit[i])arr.push(TC[i][0],'000000');
+  for(let k=0;k<2&&arr.length;k++){for(let p=0;p<arr.length;p+=500){const part=arr.slice(p,p+500);
+      if(T.ws&&T.ws.readyState===1)T.ws.send(JSON.stringify({seg:{id:0,i:part}}));else await fetch(base+'/json/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({seg:{id:0,i:part}})}).catch(()=>{})}
+    await sleep(180)}
+}
+async function tOthersActive(){
+  // another phone's LEDs keep changing; leftover stuck pixels don't. Compare two frames 0.6 s apart.
+  const a=await tLiveFrame();if(!a)return false;let n=0;for(let i=0;i<TN;i++)n+=a[i];if(n<4)return false;
+  await sleep(600);const b=await tLiveFrame();if(!b)return false;let diff=0;for(let i=0;i<TN;i++)if(a[i]!==b[i])diff++;
+  return diff>=4;
+}
 async function tEnter(){
   let st;try{st=await api('/json/state')}catch(e){return toast('Can’t reach the lights')}
-  T.prev={ps:st.ps,pl:st.pl,on:st.on};T.parts=[];T.touches.clear();T.sent=new Uint8Array(TN*3);T.cd=null;$('tCdBtn').textContent='⏱ Countdown';
+  T.prev={ps:st.ps,pl:st.pl,on:st.on};T.parts=[];T.touches.clear();T.sent=new Uint8Array(TN*3);T.lastLit=new Float64Array(TN);T.lastSync=0;T.forceSync=false;T.cd=null;$('tCdBtn').textContent='⏱ Countdown';
   // stop the show and blank the window, unless another phone is already playing (solid black, frozen off)
   const seg=(st.seg||[])[0]||{};if(!(seg.fx===0&&st.pl<0))await send({on:true,playlist:{},seg:[{id:0,fx:0,col:[[0,0,0]],frz:false}]});
   $('touch').classList.add('on');tGeom();T.on=true;T.lastAct=performance.now();T.http=false;T.inflight=false;
-  try{T.ws=new WebSocket((base?base.replace('http','ws'):'ws://'+location.host)+'/ws');T.ws.onmessage=()=>{T.inflight=false};T.ws.onerror=T.ws.onclose=()=>{T.ws=null;if(T.on)T.http=true}}catch(e){T.ws=null;T.http=true}
+  try{T.ws=new WebSocket((base?base.replace('http','ws'):'ws://'+location.host)+'/ws');T.ws.onmessage=tReply;T.ws.onerror=T.ws.onclose=()=>{T.ws=null;if(T.on)T.http=true}}catch(e){T.ws=null;T.http=true}
   try{if(navigator.wakeLock)T.wake=await navigator.wakeLock.request('screen')}catch(e){T.wake=null}
   window.addEventListener('devicemotion',tMotion);
   $('tSt').textContent='Touch the window'+(window.isSecureContext?' – or shake your phone':'');T.raf=requestAnimationFrame(tLoop);
@@ -996,10 +1019,9 @@ async function tEnter(){
 async function tExit(){
   if(!T.on)return;T.on=false;cancelAnimationFrame(T.raf);$('touch').classList.remove('on');$('tCd').style.display='none';
   window.removeEventListener('devicemotion',tMotion);try{if(T.wake)T.wake.release()}catch(e){}T.wake=null;T.cd=null;
+  T.parts=[];await tClearMine();
   const others=await tOthersActive();
-  // switch off what this phone lit, so it doesn't linger for the others
-  if(others&&T.ws&&T.ws.readyState===1){const arr=[];for(let i=0;i<TN;i++)if(T.sent[i*3]+T.sent[i*3+1]+T.sent[i*3+2])arr.push(TC[i][0],'000000');if(arr.length)T.ws.send(JSON.stringify({seg:{id:0,i:arr}}))}
-  await sleep(200);try{if(T.ws)T.ws.close()}catch(e){}T.ws=null;
+  try{if(T.ws)T.ws.close()}catch(e){}T.ws=null;
   if(others)return toast('Another phone is still playing – the show comes back when they finish',5000);
   const p=T.prev||{};
   if(p.pl>0)await send({ps:p.pl},'Back to the show');else if(p.ps>0)await send({ps:p.ps});else await send({seg:[{id:0,frz:false}],on:p.on!==false});
@@ -1359,8 +1381,8 @@ async function load(){
   if(!onDevice){$('fullLink').href=base+'/'}
 }
 /* ---------- clock fix + self-update ---------- */
-const APP_VER=22; // must stay in this exact form: older app versions check for it
-const APP_VERSTR='2026.12.31.3';
+const APP_VER=23; // must stay in this exact form: older app versions check for it
+const APP_VERSTR='2026.12.31.4';
 const UPD_REPO='claudeWasHere/window-lights';
 // Ask the GitHub API for the newest commit (fresh within seconds), then read files at that exact
 // commit so the raw CDN's ~5 min cache on 'main' never serves stale files. Falls back to 'main'.
