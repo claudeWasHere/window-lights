@@ -2,7 +2,7 @@
 Run: python3 gif_scripts/scenes6.py"""
 import os as _os
 HERE = _os.path.dirname(_os.path.abspath(__file__)); ROOT = _os.path.dirname(HERE)
-import math, random, sys
+import math, random, sys, colorsys
 src = open(HERE + '/scenes3.py').read()
 exec(src.split('# ---------------- 1. snow piling')[0])   # pack.py helpers + X, Y, RY, RX, VIS, frame_from()
 
@@ -224,24 +224,36 @@ SMALL = {  # 4-wide digits (1 px strokes) so "20" and "27" each fit in one pane
  '7': ["####", "...#", "...#", "..#.", "..#.", ".#..", ".#..", ".#.."],
 }
 def small_text(a, s, x0, y0, c):
+    """c: a colour, or a function (x, y) -> colour"""
     x = x0
     for ch in s:
         g = SMALL[ch]
         for r in range(8):
             for dx in range(4):
-                if g[r][dx] == '#': px(a, x + dx, y0 + r, c)
+                if g[r][dx] == '#': px(a, x + dx, y0 + r, c(x + dx, y0 + r) if callable(c) else c)
         x += 5
 def nye_finale():
-    msg = "HAPPY NEW YEAR"
-    tc = text_cols(msg + "  ", [NGOLD]); nf = len(tc) + W
-    fw_top = fireworks_px(nf=nf, seed=27, rows=lambda R: R.randint(1, 5), gap=(4, 8), frames_out=False, launch=9, sizes=(4, 5))
-    fw_bot = fireworks_px(nf=nf, seed=28, rows=lambda R: R.randint(28, 29), gap=(6, 12), frames_out=False, launch=31, sizes=(3,))
+    msg = "HAPPY NEW YEAR  "
+    tc = text_cols(msg, [NGOLD]); nf = len(tc) + W
+    fw = fireworks_px(nf=nf, seed=27, rows=lambda R: R.randint(1, 27), gap=(3, 7), frames_out=False)
+    Rr = random.Random(20)
+    ph = {(x, y): (Rr.random(), Rr.random()) for x in range(W) for y in range(19, 27)}
+    def twinkle(f):
+        def col(x, y):        # a rainbow sweeping across the digits, with random pixels twinkling white (loop-periodic)
+            h0, p0 = ph[(x, y)]
+            if math.sin(2 * math.pi * (p0 + 5 * f / nf)) > 0.93: return (255, 255, 255)
+            h = (x / 26 + 2 * f / nf) % 1
+            r_, g_, b_ = colorsys.hsv_to_rgb(h, 0.9, 1)
+            return (int(r_ * 255), int(g_ * 255), int(b_ * 255))
+        return col
     def bg(f, _nf):
-        a = blank(); fw_top(a, f); fw_bot(a, f)
-        a[11:27, :] = 0                              # text band (11-18) and the 2027 pane (19-26) stay clean
-        small_text(a, '20', 1, 19, (255, 255, 255)); small_text(a, '27', 12, 19, (255, 255, 255))
+        a = blank(); fw(a, f)                        # fireworks burst anywhere, behind the text
+        for y in range(19, 27):                      # dark backing so 2027 stays readable
+            for x in range(W):
+                if a[y, x].max() > 0: a[y, x] *= 0.35
+        small_text(a, '20', 1, 19, twinkle(f)); small_text(a, '27', 12, 19, twinkle(f))
         return a
-    return scroller(msg + "  ", bg, [NGOLD])
+    return scroller(msg, bg, [NGOLD])
 
 if __name__ == '__main__':
     only = sys.argv[1:]
