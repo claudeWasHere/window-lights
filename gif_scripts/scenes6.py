@@ -89,7 +89,7 @@ def happy_new_year():
     FW = [(255, 200, 60), (255, 80, 200), (90, 255, 140), (255, 255, 255), (255, 60, 60), (120, 230, 255)]
     bursts, f0 = [], 0
     while f0 < nf:
-        cy = Rr.choice([Rr.randint(1, 7), Rr.randint(1, 7), Rr.randint(28, 30)])
+        cy = Rr.choice([Rr.randint(1, 7), Rr.randint(22, 29)])
         cx = Rr.randint(2, 19)
         bursts.append((f0, cx, cy, FW[Rr.randrange(len(FW))]))
         f0 += Rr.randint(1, 3)
@@ -102,7 +102,7 @@ def happy_new_year():
         for ang in range(0, 360, 90 if r == 1 else 45):
             dx = round(r * 1.25 * math.cos(math.radians(ang))); dy = round(r * math.sin(math.radians(ang)))
             y = cy + dy
-            if not 10 <= y <= 26: px(a, cx + dx, y, dim(k))   # clear of the text band and the 2027 panes
+            if not 10 <= y <= 18: px(a, cx + dx, y, dim(k))   # clear of the text band; 2027 is drawn on top
         if r <= 2: px(a, cx, cy, dim(0.6))
     def bg(f, nf):
         a = frame_from(np.tile(np.array(NBLUE, float), (NC, 1)))
