@@ -1,5 +1,7 @@
 # Changelog
 
+- **2027.01.01.1** – Touch and Play next no longer restart the NYE countdown – they go back to the finale
+
 - **2026.12.31.4** – Touch: no more stuck pixels or false 'another phone' message; shake can't overload it
 
 - **2026.12.31.3** – NYE finale now runs from midnight until 12:30 am

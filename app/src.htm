@@ -583,9 +583,10 @@ $('xGo').onclick=async()=>{
   const X=PRESETS[xid].playlist,reps=Math.max(1,X.repeat||1);
   const xs=[],xd=[];for(let r=0;r<reps;r++){xs.push(...X.ps);xd.push(...X.dur)}
   let st;try{st=await api('/json/state')}catch(e){return toast('Can’t reach the lights')}
-  const mainId=st.pl>0?st.pl:-1,main=mainId>0&&PRESETS[mainId]&&PRESETS[mainId].playlist;
+  const isNye=st.pl>0&&PRESETS[st.pl]&&PRESETS[st.pl].n==='NYE countdown';
+  const mainId=st.pl>0&&!isNye?st.pl:-1,main=mainId>0&&PRESETS[mainId]&&PRESETS[mainId].playlist;
   if(!main){ // no show running: just play the extra set, then go back to what was on
-    await send({on:true,playlist:{ps:xs,dur:xd,transition:xs.map(()=>0),repeat:1,end:st.ps>0?st.ps:0}},'Extra show playing');xStatus('Playing now.');return}
+    await send({on:true,playlist:{ps:xs,dur:xd,transition:xs.map(()=>0),repeat:1,end:isNye?nyeSafe(st.pl):(st.ps>0?st.ps:0)}},'Extra show playing');xStatus('Playing now.');return}
   const cur=st.ps,name=((PRESETS[cur]||{}).n||'current item').replace(/^Show · /,'');
   const W=XWAIT={cancel:false};$('xGo').textContent='Cancel';
   xStatus('Starts after “'+name+'” finishes. Keep the app open…');
@@ -1005,6 +1006,9 @@ async function tOthersActive(){
   await sleep(600);const b=await tLiveFrame();if(!b)return false;let diff=0;for(let i=0;i<TN;i++)if(a[i]!==b[i])diff++;
   return diff>=4;
 }
+function nyeSafe(id){ // resuming 'NYE countdown' would replay the countdown: use its finale preset instead
+  const p=PRESETS&&PRESETS[id];if(p&&p.n==='NYE countdown'){const f=Object.keys(PRESETS).find(k=>PRESETS[k]&&PRESETS[k].n==='NYE · Finale');return f?+f:0}
+  return id}
 async function tEnter(){
   let st;try{st=await api('/json/state')}catch(e){return toast('Can’t reach the lights')}
   T.prev={ps:st.ps,pl:st.pl,on:st.on};T.parts=[];T.touches.clear();T.sent=new Uint8Array(TN*3);T.lastLit=new Float64Array(TN);T.lastSync=0;T.forceSync=false;T.cd=null;$('tCdBtn').textContent='⏱ Countdown';
@@ -1023,8 +1027,8 @@ async function tExit(){
   const others=await tOthersActive();
   try{if(T.ws)T.ws.close()}catch(e){}T.ws=null;
   if(others)return toast('Another phone is still playing – the show comes back when they finish',5000);
-  const p=T.prev||{};
-  if(p.pl>0)await send({ps:p.pl},'Back to the show');else if(p.ps>0)await send({ps:p.ps});else await send({seg:[{id:0,frz:false}],on:p.on!==false});
+  const p=T.prev||{};await loadPresets();
+  if(p.pl>0)await send({ps:nyeSafe(p.pl)||p.pl},'Back to the show');else if(p.ps>0)await send({ps:p.ps});else await send({seg:[{id:0,frz:false}],on:p.on!==false});
 }
 $('touchGo').onclick=tEnter;$('tDone').onclick=tExit;
 $('tMode').querySelectorAll('button').forEach(b=>b.onclick=()=>{T.mode=b.dataset.m;$('tMode').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});

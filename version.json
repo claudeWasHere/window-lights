@@ -1,9 +1,9 @@
 {
- "v": 23,
+ "v": 24,
  "files": {
   "lights.htm": "app/lights.htm",
   "live.htm": "app/live.htm"
  },
- "ver": "2026.12.31.4",
- "notes": "Touch: no more stuck pixels or false 'another phone' message; shake can't overload it"
+ "ver": "2027.01.01.1",
+ "notes": "Touch and Play next no longer restart the NYE countdown \u2013 they go back to the finale"
 }
