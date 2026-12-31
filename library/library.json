@@ -56,6 +56,11 @@
 "n": "Fireplace"
 },
 {
+"f": "fireworks.gif",
+"s": 43184,
+"n": "Fireworks"
+},
+{
 "f": "fireworks_29.gif",
 "s": 16848,
 "n": "29 fireworks"
@@ -104,6 +109,11 @@
 "f": "happy_birthday_steph.gif",
 "s": 18654,
 "n": "Happy Birthday Steph"
+},
+{
+"f": "happy_new_year_2027.gif",
+"s": 55313,
+"n": "Happy New Year 2027"
 },
 {
 "f": "hohoho.gif",

@@ -12,7 +12,7 @@ NAMES = {
     'santa.gif': 'Santa’s sleigh', 'hohoho.gif': 'Hohoho', 'noel.gif': 'Noel', 'joy.gif': 'Joy',
     'fx_candy_spiral.gif': 'Candy spiral', 'fx_colour_wave.gif': 'Colour wave', 'fx_glow_pulse.gif': 'Glow pulse',
     'fx_meteors.gif': 'Meteors', 'fx_starfield.gif': 'Starfield', 'fx_twinkle.gif': 'Twinkle (animation)',
-    'xmas_tree_twinkle.gif': 'Twinkling tree', 'new_year.gif': 'Happy New Year',
+    'xmas_tree_twinkle.gif': 'Twinkling tree', 'new_year.gif': 'Happy New Year', 'happy_new_year_2027.gif': 'Happy New Year 2027', 'fireworks.gif': 'Fireworks',
     'ringing_bells.gif': 'Ringing bells', 'night_stars.gif': 'Night stars',
     'merry_christmas.gif': 'Merry Christmas', 'happy_birthday_steph.gif': 'Happy Birthday Steph',
     'santa_presents.gif': 'Santa’s presents', 'nutcracker_ballet.gif': 'Ballerina and nutcracker', 'shelf_elf.gif': 'Cheeky shelf elf', 'santas_dog.gif': 'Santa’s dog', 'birthday_cake.gif': 'Birthday cake', 'fireworks_29.gif': '29 fireworks',
