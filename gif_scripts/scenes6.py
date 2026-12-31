@@ -112,6 +112,78 @@ def happy_new_year():
         return a
     return scroller(msg, bg, [NGOLD])
 
+# ================= pixel fireworks shooting up from the bottom =================
+def fireworks_px(nf=160, seed=12):
+    """Rockets rise from the bottom row with a trail, burst into a ring of sparks that droop and glitter out.
+    Every element is a pure function of its age, wrapped modulo nf, so the loop is seamless."""
+    Rr = random.Random(seed)
+    PAL = [(255, 200, 60), (255, 70, 190), (80, 255, 130), (255, 255, 255), (255, 60, 50), (110, 220, 255), (190, 110, 255)]
+    events, f0 = [], 0
+    while f0 < nf:
+        x0 = Rr.randint(2, 19)
+        ty = Rr.randint(2, 15)                       # burst row (0 = top)
+        c = PAL[Rr.randrange(len(PAL))]
+        c2 = PAL[Rr.randrange(len(PAL))] if Rr.random() < .35 else c
+        R = Rr.choice([4, 5, 5, 6])
+        drift = Rr.choice([-1, 0, 0, 1])
+        events.append((f0, x0, ty, c, c2, R, drift))
+        f0 += Rr.randint(5, 11)
+    def put_max(a, x, y, c):
+        x, y = int(round(x)), int(round(y))
+        if 0 <= x < W and 0 <= y < 32 and VIS[y, x]:
+            a[y, x] = np.maximum(a[y, x], c)
+    def scale(c, k):
+        return np.array(c, float) * max(0.0, min(1.0, k))
+    fr = []
+    for f in range(nf):
+        a = blank()
+        for (s0, x0, ty, c, c2, R, drift) in events:
+            age = (f - s0) % nf
+            rise = 31 - ty
+            rise_frames = int(rise * 0.75) + 4       # fast off the ground, slowing near the top
+            if age < rise_frames:                    # ---- rocket
+                t = age / rise_frames
+                y = 31 - rise * (1 - (1 - t) ** 1.8)
+                x = x0 + drift * t * 2
+                put_max(a, x, y, (255, 235, 190))
+                for k, kk in ((1, .55), (2, .3), (3, .15)):
+                    tp = max(0, (age - k * 0.8)) / rise_frames
+                    yp = 31 - rise * (1 - (1 - tp) ** 1.8)
+                    put_max(a, x0 + drift * tp * 2, yp + .4, scale((255, 150, 40), kk * 1.6))
+                continue
+            b = age - rise_frames                    # ---- burst
+            if b > 20: continue
+            cx, cy = x0 + drift * 2, ty
+            if b == 0:
+                put_max(a, cx, cy, (255, 255, 255))
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)): put_max(a, cx + dx, cy + dy, scale((255, 255, 255), .6))
+                continue
+            n = 12
+            for k in range(n):
+                ang = 2 * math.pi * k / n + (0.26 if R % 2 else 0)
+                sp = R / 5.0
+                r = sp * (5 * (1 - math.exp(-b / 3.0)))   # fast then slowing
+                gy = 0.035 * b * b                        # gravity droop
+                x = cx + math.cos(ang) * r * 1.25
+                y = cy + math.sin(ang) * r + gy
+                col = c if k % 2 == 0 else c2
+                if b < 8: k_ = 1.0
+                elif b < 14: k_ = 0.85
+                else: k_ = 0.75 if (f + k) % 2 == 0 else 0.0       # glitter out
+                put_max(a, x, y, scale(col, k_))
+                if 1 <= b < 9:                                         # short streak behind each spark
+                    rp = sp * (5 * (1 - math.exp(-(b - 1) / 3.0)))
+                    put_max(a, cx + math.cos(ang) * rp * 1.25, cy + math.sin(ang) * rp + 0.035 * (b - 1) ** 2, scale(col, .45))
+        fr.append(a)
+    return fr
+
+if __name__ == '__main__':
+    only = sys.argv[1:]
+    if not only or 'fireworks' in only:
+        frs = fireworks_px()
+        save('fireworks', frs, dur=70, colors=48)
+        print('fireworks', len(frs), 'frames', len(frs) * .07, 's', os.path.getsize(f'{OUT}/fireworks.gif'), 'B')
+    if only and 'happy_new_year_2027' not in only: raise SystemExit
 if __name__ == '__main__':
     frs = happy_new_year()
     save('happy_new_year_2027', frs, dur=100, colors=40)
