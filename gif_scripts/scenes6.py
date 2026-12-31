@@ -82,14 +82,14 @@ F.update({
 NBLUE, NGOLD = (20, 40, 175), (255, 190, 30)
 CONF = [(255, 255, 255), (255, 200, 60), (255, 90, 200), (90, 255, 140)]
 def happy_new_year():
-    msg = "HAPPY NEW YEAR 2027"
+    msg = "HAPPY NEW YEAR  "
     nf = len(text_cols(msg)) + W
     # small pixel fireworks above and below the text band (rows 11-18 stay clear); loop-seamless
     Rr = random.Random(5)
     FW = [(255, 200, 60), (255, 80, 200), (90, 255, 140), (255, 255, 255), (255, 60, 60), (120, 230, 255)]
     bursts, f0 = [], 0
     while f0 < nf:
-        cy = Rr.choice([Rr.randint(1, 7), Rr.randint(22, 29)])
+        cy = Rr.choice([Rr.randint(1, 7), Rr.randint(1, 7), Rr.randint(28, 30)])
         cx = Rr.randint(2, 19)
         bursts.append((f0, cx, cy, FW[Rr.randrange(len(FW))]))
         f0 += Rr.randint(1, 3)
@@ -102,13 +102,14 @@ def happy_new_year():
         for ang in range(0, 360, 90 if r == 1 else 45):
             dx = round(r * 1.25 * math.cos(math.radians(ang))); dy = round(r * math.sin(math.radians(ang)))
             y = cy + dy
-            if not 10 <= y <= 19: px(a, cx + dx, y, dim(k))
+            if not 10 <= y <= 26: px(a, cx + dx, y, dim(k))   # clear of the text band and the 2027 panes
         if r <= 2: px(a, cx, cy, dim(0.6))
     def bg(f, nf):
         a = frame_from(np.tile(np.array(NBLUE, float), (NC, 1)))
         for b0, cx, cy, c in bursts:
             age = (f - b0) % nf
             if age <= 4: burst(a, age, cx, cy, c)
+        small_text(a, '20', 1, 19, NGOLD); small_text(a, '27', 12, 19, NGOLD)   # static year in the panes under the text
         return a
     return scroller(msg, bg, [NGOLD])
 
