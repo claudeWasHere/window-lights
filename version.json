@@ -1,9 +1,9 @@
 {
- "v": 20,
+ "v": 21,
  "files": {
   "lights.htm": "app/lights.htm",
   "live.htm": "app/live.htm"
  },
- "ver": "2026.12.31.1",
- "notes": "NYE: 30 s countdown with finale, rocket launcher, shake for confetti, colour picker, several phones at once"
+ "ver": "2026.12.31.2",
+ "notes": "Schedule: New Year\u2019s Eve countdown that runs on the controller by itself"
 }

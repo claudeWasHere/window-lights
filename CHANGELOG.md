@@ -1,5 +1,7 @@
 # Changelog
 
+- **2026.12.31.2** – Schedule: New Year’s Eve countdown that runs on the controller by itself
+
 - **2026.12.31.1** – NYE: 30 s countdown with finale, rocket launcher, shake for confetti, colour picker, several phones at once
 
 - **2026.12.24.2** – Touch runs smoother: waits for the window to keep up, sends less per frame, limits fireworks bursts

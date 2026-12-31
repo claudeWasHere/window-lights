@@ -229,6 +229,7 @@ a{color:var(--gold)}
     <div class="row" style="margin-top:8px"><span class="lab">Playing</span><select id="schPreset" style="flex:1"></select></div>
     <div class="row" style="margin-top:8px"><span class="lab">Turn off</span><input type="time" id="schOffTime" value="23:00" style="flex:1"></div>
     <label class="row" style="margin-top:10px;gap:10px;align-items:flex-start"><input type="checkbox" id="schCount" style="margin-top:4px"><span><b>Daily Christmas countdown</b><br><span class="muted" style="font-size:13px">Adds “N sleeps to go” at the start of the show each night, with the right number for that day.</span></span></label>
+    <label class="row" style="margin-top:10px;gap:10px;align-items:flex-start"><input type="checkbox" id="schNye" style="margin-top:4px"><span><b>New Year’s Eve countdown</b><br><span class="muted" style="font-size:13px">At 11:59 pm on 31 Dec: 30 s of sparkle, then a 30-second countdown, then a 60 s finale at midnight, then back to the show. Runs on the controller by itself.</span></span></label>
     <label class="row" style="margin-top:8px;gap:10px"><input type="checkbox" id="schEn" checked><span>Schedule on</span></label>
     <button class="btn full" id="schSave" style="margin-top:12px">Save schedule</button>
     <div id="schInfo" class="muted" style="margin-top:8px;font-size:13px"></div>
@@ -1047,10 +1048,10 @@ async function loadSchedule(){
   try{CFGDEV=await (await fetch(base+'/json/cfg',{cache:'no-store'})).json()}catch(e){CFGDEV=null}
   try{const i=await api('/json/info');$('schClock').textContent='Controller time: '+(i.time||'unknown')+(i.time?'':' (set the time zone in WLED → Config → Time & Macros)')}catch(e){}
   const sel=$('schPreset');sel.innerHTML='';
-  const ids=Object.keys(PRESETS).filter(k=>k!=='0'&&PRESETS[k]&&PRESETS[k].n&&!/^Show · |^Lights off$|^Xmas show · /.test(PRESETS[k].n));
+  const ids=Object.keys(PRESETS).filter(k=>k!=='0'&&PRESETS[k]&&PRESETS[k].n&&!/^Show · |^Lights off$|^Xmas show · |^NYE · |^NYE countdown$|^Extra · |^Countdown · /.test(PRESETS[k].n));
   ids.forEach(id=>{const o=document.createElement('option');o.value=id;o.textContent=PRESETS[id].n;sel.appendChild(o)});
   const xs=ids.find(k=>PRESETS[k].n==='Xmas show');if(xs)sel.value=xs;
-  const sc=CFG.sched;if(sc){$('schOnMode').value=sc.mode;$('schOnTime').value=sc.on;$('schOffTime').value=sc.off;$('schCount').checked=!!sc.count;$('schEn').checked=sc.en!==false;const byName=sc.pname&&ids.find(k=>PRESETS[k].n===sc.pname);if(byName)sel.value=byName;else if(sc.preset&&PRESETS[sc.preset])sel.value=sc.preset}
+  const sc=CFG.sched;if(sc){$('schOnMode').value=sc.mode;$('schOnTime').value=sc.on;$('schOffTime').value=sc.off;$('schCount').checked=!!sc.count;$('schNye').checked=sc.nye!=null?!!sc.nye:new Date().getMonth()===11;$('schEn').checked=sc.en!==false;const byName=sc.pname&&ids.find(k=>PRESETS[k].n===sc.pname);if(byName)sel.value=byName;else if(sc.preset&&PRESETS[sc.preset])sel.value=sc.preset}
   $('schOnTime').style.display=$('schOnMode').value==='time'?'':'none';
 }
 $('schOnMode').onchange=()=>{$('schOnTime').style.display=$('schOnMode').value==='time'?'':'none'};
@@ -1060,7 +1061,7 @@ async function writePresets(mut){const P=await (await fetch(base+'/presets.json'
    Every save writes all 10 slots, so nothing from an older schedule is left behind. */
 async function saveSchedule(auto){
   const mode=$('schOnMode').value,[oh,om]=$('schOnTime').value.split(':').map(Number),[fh,fm]=$('schOffTime').value.split(':').map(Number);
-  const base_ps=+$('schPreset').value,count=$('schCount').checked,en=$('schEn').checked?1:0;
+  const base_ps=+$('schPreset').value,count=$('schCount').checked,en=$('schEn').checked?1:0,nye=$('schNye').checked;
   if(!base_ps)throw new Error('pick what to play');
   const pname=(PRESETS[base_ps]||{}).n||'';
   const info=[];let offId,dayIds=[];
@@ -1068,13 +1069,33 @@ async function saveSchedule(auto){
   const xmas=new Date(now.getMonth()===0?now.getFullYear()-1:now.getFullYear(),11,25);
   const daysLeft=Math.round((xmas-today)/864e5); // <0 = after Christmas
   const useCount=count&&daysLeft>=0;
-  // slot budget: 8 clock slots = off + after-Christmas + (before-countdown if needed) + countdown nights
-  const nCount=useCount?(daysLeft<=5?daysLeft+1:5):0;
+  const offEvening=fh>=12; // lights-off before midnight: add a 12:30 am off on 1 Jan so NYE doesn't stay on all night
+  const extra=nye?(offEvening?2:1):0;
+  // slot budget: 8 clock slots = off + after-Christmas + (before-countdown if needed) + countdown nights + NYE
+  const nCount=useCount?(daysLeft<=5-extra?daysLeft+1:5-extra):0;
+  const NYEF=['nye_countdown.gif','nye_finale.gif'];
+  if(nye){ // make sure both NYE animations are on the controller
+    let have={};try{(await listFiles()).forEach(x=>have[x.f]=x.s)}catch(e){}
+    const lib=LIB||await loadLib();
+    for(const f of NYEF){const it=lib.items.find(x=>x.f===f);if(!it)throw new Error(f+' not in the Library');
+      if(have[f]===it.s)continue;
+      const fs=await fsInfo();if(fs&&fs.t-fs.u+(have[f]||0)<it.s+8*1024)throw new Error('not enough space for '+f);
+      const r=await fetch(LIBURL+encodeURI(f),{cache:'no-store'});if(!r.ok)throw new Error('couldn’t download '+f);const blob=await r.blob();
+      await upload(f,blob);if(!await verifyFile(f,blob.size))throw new Error('couldn’t save '+f)}
+  }
+  let nyeId=0;
   const firstCount=new Date(xmas);firstCount.setDate(firstCount.getDate()-(nCount-1));
   await writePresets(P=>{
-    for(const k of Object.keys(P))if(P[k]&&P[k].n&&(/^Xmas show · |^Countdown · /.test(P[k].n)))delete P[k];
+    for(const k of Object.keys(P))if(P[k]&&P[k].n&&(/^Xmas show · |^Countdown · |^NYE · /.test(P[k].n)||P[k].n==='NYE countdown'))delete P[k];
     const free=()=>{for(let i=1;i<250;i++)if(!P[i])return i;throw new Error('presets full')};
     offId=Object.keys(P).find(k=>P[k]&&P[k].n==='Lights off');if(!offId){offId=free();P[offId]={n:'Lights off',on:false}}
+    if(nye){
+      let tw=fxIdx('Twinklefox');if(tw<0)tw=fxIdx('Twinkle');if(tw<0)tw=fxIdx('Sparkle');if(tw<0)tw=0;
+      const lead=free();P[lead]={n:'NYE · Get ready',on:true,seg:[{id:0,fx:tw,n:'',sx:128,ix:160,c1:0,c2:0,c3:0,o1:false,o2:false,o3:false,pal:0,col:[[255,190,40],[255,255,255],[0,0,0]],frz:false}]};
+      const cd=free();P[cd]={n:'NYE · Countdown',...stateFor({f:NYEF[0],n:'NYE countdown'},'scenes')};P[cd].seg[0].frz=false;
+      const fin=free();P[fin]={n:'NYE · Finale',...stateFor({f:NYEF[1],n:'NYE finale'},'scenes')};P[fin].seg[0].frz=false;
+      nyeId=free();P[nyeId]={n:'NYE countdown',on:true,playlist:{ps:[lead,cd,fin],dur:[300,300,635],transition:[0,0,0],repeat:1,end:P[base_ps]?base_ps:0}};
+    }
     if(useCount&&P[base_ps]){
       const basePl=P[base_ps].playlist;const items=basePl?basePl.ps:[base_ps],durs=basePl?basePl.dur:[600];
       const textFx=fxIdx('Scrolling Text');
@@ -1097,6 +1118,9 @@ async function saveSchedule(auto){
   }else if(mode==='time'){ins.push({en,hour:oh,min:om,macro:base_ps,dow:127,...ALL});info.push('On at '+two(oh)+':'+two(om))}
   else info.push('On at sunset');
   ins.push({en,hour:fh,min:fm,macro:+offId,dow:127,...ALL});info.push('Off at '+two(fh)+':'+two(fm));
+  if(nyeId){ins.push({en,hour:23,min:59,macro:nyeId,dow:127,start:{mon:12,day:31},end:{mon:12,day:31}});
+    if(offEvening)ins.push({en,hour:0,min:30,macro:+offId,dow:127,start:{mon:1,day:1},end:{mon:1,day:1}});
+    info.push('New Year countdown 11:59 pm 31 Dec'+(offEvening?', off 12:30 am':''))}
   while(ins.length<8)ins.push({en:0,hour:0,min:0,macro:0,dow:127,...ALL}); // clear unused clock slots
   ins.push({en:0,hour:255,min:0,macro:0,dow:127});                                              // sunrise: unused
   ins.push({en:(mode==='sunset'&&!dayIds.length)?en:0,hour:255,min:0,macro:(mode==='sunset'&&!dayIds.length)?base_ps:0,dow:127}); // sunset
@@ -1109,7 +1133,7 @@ async function saveSchedule(auto){
   try{const c=await (await fetch(base+'/json/cfg',{cache:'no-store'})).json();const got=(c.timers&&c.timers.ins)||[];
     const want=ins.filter(t=>t.macro);const ok=want.every(t=>got.some(g=>g.macro===t.macro&&g.hour===t.hour&&(t.hour===255||g.min===t.min)));
     if(!ok)throw new Error('timers didn’t save');CFGDEV=c}catch(e){if(e.message==='timers didn’t save')throw e}
-  CFG.sched={mode,on:$('schOnTime').value,off:$('schOffTime').value,count,en:!!en,preset:base_ps,pname};await saveCfg();
+  CFG.sched={mode,on:$('schOnTime').value,off:$('schOffTime').value,count,nye,en:!!en,preset:base_ps,pname};await saveCfg();
   $('schInfo').textContent=(en?'✓ ':'Schedule paused. ')+info.join(' · ');
   loadPresets();return info;
 }
@@ -1335,8 +1359,8 @@ async function load(){
   if(!onDevice){$('fullLink').href=base+'/'}
 }
 /* ---------- clock fix + self-update ---------- */
-const APP_VER=20; // must stay in this exact form: older app versions check for it
-const APP_VERSTR='2026.12.31.1';
+const APP_VER=21; // must stay in this exact form: older app versions check for it
+const APP_VERSTR='2026.12.31.2';
 const UPD_REPO='claudeWasHere/window-lights';
 // Ask the GitHub API for the newest commit (fresh within seconds), then read files at that exact
 // commit so the raw CDN's ~5 min cache on 'main' never serves stale files. Falls back to 'main'.
