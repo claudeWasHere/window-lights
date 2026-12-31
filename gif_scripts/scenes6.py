@@ -113,7 +113,7 @@ def happy_new_year():
     return scroller(msg, bg, [NGOLD])
 
 # ================= pixel fireworks shooting up from the bottom =================
-def fireworks_px(nf=160, seed=12, rows=lambda R: R.randint(2, 15), gap=(5, 11), frames_out=True):
+def fireworks_px(nf=160, seed=12, rows=lambda R: R.randint(2, 15), gap=(5, 11), frames_out=True, launch=31, sizes=(4, 5, 5, 6)):
     """Rockets rise from the bottom row with a trail, burst into a ring of sparks that droop and glitter out.
     Every element is a pure function of its age, wrapped modulo nf, so the loop is seamless."""
     Rr = random.Random(seed)
@@ -124,7 +124,7 @@ def fireworks_px(nf=160, seed=12, rows=lambda R: R.randint(2, 15), gap=(5, 11), 
         ty = rows(Rr)                                # burst row (0 = top)
         c = PAL[Rr.randrange(len(PAL))]
         c2 = PAL[Rr.randrange(len(PAL))] if Rr.random() < .35 else c
-        R = Rr.choice([4, 5, 5, 6])
+        R = Rr.choice(sizes)
         drift = Rr.choice([-1, 0, 0, 1])
         events.append((f0, x0, ty, c, c2, R, drift))
         f0 += Rr.randint(*gap)
@@ -137,16 +137,16 @@ def fireworks_px(nf=160, seed=12, rows=lambda R: R.randint(2, 15), gap=(5, 11), 
     def draw(a, f):
         for (s0, x0, ty, c, c2, R, drift) in events:
             age = (f - s0) % nf
-            rise = 31 - ty
+            rise = launch - ty
             rise_frames = int(rise * 0.75) + 4       # fast off the ground, slowing near the top
             if age < rise_frames:                    # ---- rocket
                 t = age / rise_frames
-                y = 31 - rise * (1 - (1 - t) ** 1.8)
+                y = launch - rise * (1 - (1 - t) ** 1.8)
                 x = x0 + drift * t * 2
                 put_max(a, x, y, (255, 235, 190))
                 for k, kk in ((1, .55), (2, .3), (3, .15)):
                     tp = max(0, (age - k * 0.8)) / rise_frames
-                    yp = 31 - rise * (1 - (1 - tp) ** 1.8)
+                    yp = launch - rise * (1 - (1 - tp) ** 1.8)
                     put_max(a, x0 + drift * tp * 2, yp + .4, scale((255, 150, 40), kk * 1.6))
                 continue
             b = age - rise_frames                    # ---- burst
@@ -190,6 +190,8 @@ F.update({
  '9': [".####.", "##..##", "##..##", "##..##", ".#####", "....##", "....##", ".####."],
 })
 ARCH_ROWS = range(0, 10)
+# arch LEDs in fill order: bottom row first, left to right, so the arch fills up like a level rising
+ARCH_ORDER = sorted([i for i in range(NC) if RY[i] in ARCH_ROWS], key=lambda i: (-RY[i], RX[i]))
 def big_digit(a, ch, x0, y0, c):
     """6 wide x 16 tall: the 8-row font with every row doubled."""
     g = F[ch]
@@ -202,27 +204,44 @@ def nye_countdown(fps=5):
     for n in range(30, 0, -1):
         s = '%02d' % n
         col = np.array((255, 60 + n * 12, 40) if n <= 10 else (255, 185, 40), float)
-        acol = np.array((255, 255, 255) if n <= 5 else (255, 170, 30), float)
         for k in range(fps):
             frac = k / fps
             a = blank()
-            ap = max(0.0, 1 - frac * 3) * (1 if n <= 5 else .6)
-            if ap > 0:
-                for i in range(NC):
-                    if RY[i] in ARCH_ROWS: a[RY[i], RX[i]] = acol * ap
+            prog = ((30 - n) + frac) / 30                      # 0 -> 1 over the 30 s
+            filled = int(round(prog * len(ARCH_ORDER)))
+            for j, i in enumerate(ARCH_ORDER[:filled]):
+                t = j / len(ARCH_ORDER)                         # gold at the bottom, through orange, red at the top
+                a[RY[i], RX[i]] = (255, int(190 - 150 * t), int(40 - 20 * t))
+            if filled < len(ARCH_ORDER):                        # bright leading pixel
+                i = ARCH_ORDER[filled]; a[RY[i], RX[i]] = (255, 255, 255) if k % 2 == 0 else (255, 220, 150)
             c = tuple((col * (1 - .3 * frac)).astype(int))
             big_digit(a, s[0], 2, 11, c); big_digit(a, s[1], 14, 11, c)   # each side of the centre bar; glyph halves split exactly at the glazing bar
             fr.append(a)
     return fr
+SMALL = {  # 4-wide digits (1 px strokes) so "20" and "27" each fit in one pane
+ '0': [".##.", "#..#", "#..#", "#..#", "#..#", "#..#", "#..#", ".##."],
+ '2': [".##.", "#..#", "...#", "..#.", ".#..", "#...", "#...", "####"],
+ '7': ["####", "...#", "...#", "..#.", "..#.", ".#..", ".#..", ".#.."],
+}
+def small_text(a, s, x0, y0, c):
+    x = x0
+    for ch in s:
+        g = SMALL[ch]
+        for r in range(8):
+            for dx in range(4):
+                if g[r][dx] == '#': px(a, x + dx, y0 + r, c)
+        x += 5
 def nye_finale():
-    msg = "HAPPY NEW YEAR 2027"
-    tc = text_cols(msg, [NGOLD]); nf = len(tc) + W
-    fw = fireworks_px(nf=nf, seed=27, rows=lambda R: R.choice([R.randint(1, 7), R.randint(21, 27)]), gap=(3, 7), frames_out=False)
+    msg = "HAPPY NEW YEAR"
+    tc = text_cols(msg + "  ", [NGOLD]); nf = len(tc) + W
+    fw_top = fireworks_px(nf=nf, seed=27, rows=lambda R: R.randint(1, 5), gap=(4, 8), frames_out=False, launch=9, sizes=(4, 5))
+    fw_bot = fireworks_px(nf=nf, seed=28, rows=lambda R: R.randint(28, 29), gap=(6, 12), frames_out=False, launch=31, sizes=(3,))
     def bg(f, _nf):
-        a = blank(); fw(a, f)
-        for y in range(11, 19): a[y, :] = 0       # keep the text band clean
+        a = blank(); fw_top(a, f); fw_bot(a, f)
+        a[11:27, :] = 0                              # text band (11-18) and the 2027 pane (19-26) stay clean
+        small_text(a, '20', 1, 19, (255, 255, 255)); small_text(a, '27', 12, 19, (255, 255, 255))
         return a
-    return scroller(msg, bg, [NGOLD])
+    return scroller(msg + "  ", bg, [NGOLD])
 
 if __name__ == '__main__':
     only = sys.argv[1:]
