@@ -81,6 +81,17 @@ F.update({
 # ================= scrolling Happy New Year =================
 NBLUE, NGOLD = (20, 40, 175), (255, 190, 30)
 CONF = [(255, 255, 255), (255, 200, 60), (255, 90, 200), (90, 255, 140)]
+_YR = random.Random(21); _YPH = {(x, y): _YR.random() for x in range(22) for y in range(19, 27)}
+def year_twinkle(f, nf):
+    """Rainbow sweeping across the digits with random white twinkles (as in NYE finale), skipping the blues
+    so the digits never vanish into the blue background. Periodic in nf, so the loop stays seamless."""
+    def col(x, y):
+        if math.sin(2 * math.pi * (_YPH[(x, y)] + 5 * f / nf)) > 0.93: return (255, 255, 255)
+        t = (x / 26 + 2 * f / nf) % 1
+        h = (0.78 + 0.72 * t) % 1          # magenta, red, orange, yellow, green, cyan - no blue
+        r_, g_, b_ = colorsys.hsv_to_rgb(h, 0.9, 1)
+        return (int(r_ * 255), int(g_ * 255), int(b_ * 255))
+    return col
 def happy_new_year():
     msg = "HAPPY NEW YEAR  "
     nf = len(text_cols(msg)) + W
@@ -109,7 +120,7 @@ def happy_new_year():
         for b0, cx, cy, c in bursts:
             age = (f - b0) % nf
             if age <= 4: burst(a, age, cx, cy, c)
-        small_text(a, '20', 1, 19, NGOLD); small_text(a, '27', 12, 19, NGOLD)   # static year in the panes under the text
+        yc = year_twinkle(f, nf); small_text(a, '20', 1, 19, yc); small_text(a, '27', 12, 19, yc)   # static year, rainbow + twinkles
         return a
     return scroller(msg, bg, [NGOLD])
 
@@ -224,6 +235,19 @@ SMALL = {  # 4-wide digits (1 px strokes) so "20" and "27" each fit in one pane
  '2': [".##.", "#..#", "...#", "..#.", ".#..", "#...", "#...", "####"],
  '7': ["####", "...#", "...#", "..#.", "..#.", ".#..", ".#..", ".#.."],
 }
+BOLD5 = {  # 5-wide digits with 2 px strokes; two fill a 10-column pane exactly
+ '0': [".###.", "##.##", "##.##", "##.##", "##.##", "##.##", "##.##", ".###."],
+ '2': [".###.", "##.##", "...##", "..##.", ".##..", "##...", "##...", "#####"],
+ '7': ["#####", "...##", "...##", "..##.", "..##.", ".##..", ".##..", ".##.."],
+}
+def bold_text(a, s, x0, y0, c):
+    x = x0
+    for ch in s:
+        g = BOLD5[ch]
+        for r in range(8):
+            for dx in range(5):
+                if g[r][dx] == '#': px(a, x + dx, y0 + r, c)
+        x += 5
 def small_text(a, s, x0, y0, c):
     """c: a colour, or a function (x, y) -> colour"""
     x = x0
