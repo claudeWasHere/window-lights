@@ -229,7 +229,7 @@ a{color:var(--gold)}
     <div class="row" style="margin-top:8px"><span class="lab">Playing</span><select id="schPreset" style="flex:1"></select></div>
     <div class="row" style="margin-top:8px"><span class="lab">Turn off</span><input type="time" id="schOffTime" value="23:00" style="flex:1"></div>
     <label class="row" style="margin-top:10px;gap:10px;align-items:flex-start"><input type="checkbox" id="schCount" style="margin-top:4px"><span><b>Daily Christmas countdown</b><br><span class="muted" style="font-size:13px">Adds “N sleeps to go” at the start of the show each night, with the right number for that day.</span></span></label>
-    <label class="row" style="margin-top:10px;gap:10px;align-items:flex-start"><input type="checkbox" id="schNye" style="margin-top:4px"><span><b>New Year’s Eve countdown</b><br><span class="muted" style="font-size:13px">At 11:59 pm on 31 Dec: 30 s of sparkle, then a 30-second countdown, then a 60 s finale at midnight, then back to the show. Runs on the controller by itself.</span></span></label>
+    <label class="row" style="margin-top:10px;gap:10px;align-items:flex-start"><input type="checkbox" id="schNye" style="margin-top:4px"><span><b>New Year’s Eve countdown</b><br><span class="muted" style="font-size:13px">At 11:59 pm on 31 Dec: 30 s of sparkle, then a 30-second countdown, then the finale from midnight until 12:30 am, when the lights go off. Runs on the controller by itself.</span></span></label>
     <label class="row" style="margin-top:8px;gap:10px"><input type="checkbox" id="schEn" checked><span>Schedule on</span></label>
     <button class="btn full" id="schSave" style="margin-top:12px">Save schedule</button>
     <div id="schInfo" class="muted" style="margin-top:8px;font-size:13px"></div>
@@ -1094,7 +1094,7 @@ async function saveSchedule(auto){
       const lead=free();P[lead]={n:'NYE · Get ready',on:true,seg:[{id:0,fx:tw,n:'',sx:128,ix:160,c1:0,c2:0,c3:0,o1:false,o2:false,o3:false,pal:0,col:[[255,190,40],[255,255,255],[0,0,0]],frz:false}]};
       const cd=free();P[cd]={n:'NYE · Countdown',...stateFor({f:NYEF[0],n:'NYE countdown'},'scenes')};P[cd].seg[0].frz=false;
       const fin=free();P[fin]={n:'NYE · Finale',...stateFor({f:NYEF[1],n:'NYE finale'},'scenes')};P[fin].seg[0].frz=false;
-      nyeId=free();P[nyeId]={n:'NYE countdown',on:true,playlist:{ps:[lead,cd,fin],dur:[300,300,635],transition:[0,0,0],repeat:1,end:P[base_ps]?base_ps:0}};
+      nyeId=free();P[nyeId]={n:'NYE countdown',on:true,playlist:{ps:[lead,cd,fin],dur:[300,300,18000],transition:[0,0,0],repeat:1,end:P[base_ps]?base_ps:0}};
     }
     if(useCount&&P[base_ps]){
       const basePl=P[base_ps].playlist;const items=basePl?basePl.ps:[base_ps],durs=basePl?basePl.dur:[600];
@@ -1120,7 +1120,7 @@ async function saveSchedule(auto){
   ins.push({en,hour:fh,min:fm,macro:+offId,dow:127,...ALL});info.push('Off at '+two(fh)+':'+two(fm));
   if(nyeId){ins.push({en,hour:23,min:59,macro:nyeId,dow:127,start:{mon:12,day:31},end:{mon:12,day:31}});
     if(offEvening)ins.push({en,hour:0,min:30,macro:+offId,dow:127,start:{mon:1,day:1},end:{mon:1,day:1}});
-    info.push('New Year countdown 11:59 pm 31 Dec'+(offEvening?', off 12:30 am':''))}
+    info.push('New Year countdown 11:59 pm 31 Dec, finale until 12:30 am'+(offEvening?', then off':''))}
   while(ins.length<8)ins.push({en:0,hour:0,min:0,macro:0,dow:127,...ALL}); // clear unused clock slots
   ins.push({en:0,hour:255,min:0,macro:0,dow:127});                                              // sunrise: unused
   ins.push({en:(mode==='sunset'&&!dayIds.length)?en:0,hour:255,min:0,macro:(mode==='sunset'&&!dayIds.length)?base_ps:0,dow:127}); // sunset
@@ -1359,8 +1359,8 @@ async function load(){
   if(!onDevice){$('fullLink').href=base+'/'}
 }
 /* ---------- clock fix + self-update ---------- */
-const APP_VER=21; // must stay in this exact form: older app versions check for it
-const APP_VERSTR='2026.12.31.2';
+const APP_VER=22; // must stay in this exact form: older app versions check for it
+const APP_VERSTR='2026.12.31.3';
 const UPD_REPO='claudeWasHere/window-lights';
 // Ask the GitHub API for the newest commit (fresh within seconds), then read files at that exact
 // commit so the raw CDN's ~5 min cache on 'main' never serves stale files. Falls back to 'main'.

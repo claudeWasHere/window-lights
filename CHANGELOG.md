@@ -1,5 +1,7 @@
 # Changelog
 
+- **2026.12.31.3** – NYE finale now runs from midnight until 12:30 am
+
 - **2026.12.31.2** – Schedule: New Year’s Eve countdown that runs on the controller by itself
 
 - **2026.12.31.1** – NYE: 30 s countdown with finale, rocket launcher, shake for confetti, colour picker, several phones at once

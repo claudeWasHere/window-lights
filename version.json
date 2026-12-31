@@ -1,9 +1,9 @@
 {
- "v": 21,
+ "v": 22,
  "files": {
   "lights.htm": "app/lights.htm",
   "live.htm": "app/live.htm"
  },
- "ver": "2026.12.31.2",
- "notes": "Schedule: New Year\u2019s Eve countdown that runs on the controller by itself"
+ "ver": "2026.12.31.3",
+ "notes": "NYE finale now runs from midnight until 12:30 am"
 }
