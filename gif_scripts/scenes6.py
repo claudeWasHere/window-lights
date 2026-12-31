@@ -1,4 +1,4 @@
-"""New Year: scrolling HAPPY NEW YEAR 2027 in the same pixel-font style as Merry Christmas (scenes5.py).
+"""New Year: scrolling HAPPY NEW YEAR 2027 in the Merry Christmas pixel-font style, with small fireworks.
 Run: python3 gif_scripts/scenes6.py"""
 import os as _os
 HERE = _os.path.dirname(_os.path.abspath(__file__)); ROOT = _os.path.dirname(HERE)
@@ -84,13 +84,31 @@ CONF = [(255, 255, 255), (255, 200, 60), (255, 90, 200), (90, 255, 140)]
 def happy_new_year():
     msg = "HAPPY NEW YEAR 2027"
     nf = len(text_cols(msg)) + W
-    Rr = random.Random(5)   # confetti: each piece keeps its colour, falls whole window-heights per loop (seamless)
-    fl = [(Rr.randrange(W), Rr.uniform(0, 32), Rr.choice([1, 2]), CONF[Rr.randrange(len(CONF))]) for _ in range(30)]
+    # small pixel fireworks above and below the text band (rows 11-18 stay clear); loop-seamless
+    Rr = random.Random(5)
+    FW = [(255, 200, 60), (255, 80, 200), (90, 255, 140), (255, 255, 255), (255, 60, 60), (120, 230, 255)]
+    bursts, f0 = [], 0
+    while f0 < nf:
+        cy = Rr.choice([Rr.randint(1, 7), Rr.randint(22, 29)])
+        cx = Rr.randint(2, 19)
+        bursts.append((f0, cx, cy, FW[Rr.randrange(len(FW))]))
+        f0 += Rr.randint(1, 3)
+    def burst(a, age, cx, cy, c):
+        dim = lambda k: tuple(int(v * k) for v in c)
+        if age == 0: px(a, cx, cy, (255, 255, 255)); return
+        r = age                      # ring grows 1 px per frame (x stretched: pixels are taller than wide)
+        if r > 4: return
+        k = 1.0 if r <= 2 else (0.8 if r == 3 else 0.55)
+        for ang in range(0, 360, 90 if r == 1 else 45):
+            dx = round(r * 1.25 * math.cos(math.radians(ang))); dy = round(r * math.sin(math.radians(ang)))
+            y = cy + dy
+            if not 10 <= y <= 19: px(a, cx + dx, y, dim(k))
+        if r <= 2: px(a, cx, cy, dim(0.6))
     def bg(f, nf):
         a = frame_from(np.tile(np.array(NBLUE, float), (NC, 1)))
-        for x, y0, sp, c in fl:
-            y = int((y0 + 32 * sp * f / nf) % 32)
-            if not 11 <= y <= 18: px(a, x, y, c)
+        for b0, cx, cy, c in bursts:
+            age = (f - b0) % nf
+            if age <= 4: burst(a, age, cx, cy, c)
         return a
     return scroller(msg, bg, [NGOLD])
 
